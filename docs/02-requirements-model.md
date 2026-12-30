@@ -101,24 +101,25 @@ Numeric values are proposed defaults and should be configurable.
 | ID | Rule |
 |---|---|
 | BR-01 | Only an approved seller's listings are visible or purchasable. Suspension hides listings and pauses payouts; existing orders continue under support supervision |
-| BR-02 | Stock and slots are held for 15 minutes at checkout |
+| BR-02 | Stock and slots are held for 15 minutes at cart checkout. Quote stages are not subject to this limit; see BR-14 |
 | BR-03 | A seller must confirm a product order within 2 working days, or it is cancelled and refunded in full. Fixed-price bookings are confirmed automatically because the slot was published as free |
 | BR-04 | A crew cannot have two overlapping bookings |
 | BR-05 | Prices, commission rate, tax and terms are copied to the order at purchase; later changes never affect it |
 | BR-06 | Money is released per order item, when the buyer accepts it or 3 days after fulfilment, whichever is first. An open return or dispute stops the clock |
 | BR-07 | The delivery charge is its own order item, released once all products it covers are fulfilled and past inspection |
 | BR-08 | Commission applies to products, services and quote stages, not to delivery charges or tax |
-| BR-09 | A buyer may cancel free of charge until a ready-stock item is dispatched, or until 24 hours before a booking. Later booking cancellations cost 50% of the price |
+| BR-09 | A buyer may cancel free of charge until a ready-stock item is dispatched, or until 24 hours before a booking. Later booking cancellations cost 50% of the price, which is released to the seller less commission |
 | BR-10 | Made-to-order items cannot be cancelled free of charge once production starts, or returned unless faulty or not as described |
 | BR-11 | Other products can be returned within 14 days of delivery. The buyer pays return transport unless the item is faulty or not as described. **Statutory rights in the launch country override BR-09 to BR-11** |
 | BR-12 | If the seller cancels, or does not turn up, the buyer is refunded in full including delivery |
 | BR-13 | A quote request goes to at most 5 sellers. A quote is valid for 14 days unless it says otherwise. Accepting one closes the request and the other quotes |
-| BR-14 | A quote has 1 to 5 stages. Each is paid before its work starts and released separately |
+| BR-14 | A quote has 1 to 5 stages. Each is paid before its work starts and released separately. If a stage is unpaid 14 days after it falls due, the seller may cancel the remaining stages |
 | BR-15 | Only the buyer of a completed item can review it, once, within 60 days |
 | BR-16 | An add-on is cancelled and refunded if its product is cancelled. Its slot must be after the expected delivery date, and is moved free of charge if delivery is late |
 | BR-17 | If a refund follows release, the seller's share is taken from their balance, which may become negative; payouts stop until it recovers |
 | BR-18 | A seller cannot buy from or review themselves |
 | BR-19 | A seller has 3 days to answer a return or dispute; without an answer a support agent decides on the evidence available |
+| BR-20 | An item that is faulty, or not as described or agreed, can be disputed up to 30 days after fulfilment, even if the money has been released |
 
 ## 3. Quality requirements
 
@@ -337,12 +338,13 @@ stateDiagram-v2
   paid --> cancelled : declined, timed out or buyer cancels
   confirmed --> in_progress : production, dispatch or work starts
   confirmed --> cancelled : cancelled within the rules
+  confirmed --> disputed : overdue or no-show
   in_progress --> fulfilled : delivered or marked done
   in_progress --> cancelled : seller cancels
   in_progress --> disputed : overdue or not delivered
   fulfilled --> completed : accepted or 3 days pass
   fulfilled --> disputed : problem reported
-  disputed --> completed : claim rejected or partly refunded
+  disputed --> completed : rejected, put right or partly refunded
   disputed --> refunded : full refund
   completed --> disputed : late claim, within time allowed
   completed --> [*]
@@ -351,7 +353,8 @@ stateDiagram-v2
 ```
 
 - Money is **held** from `paid` until `completed`, when it is released.
-- Cancelling a paid item always triggers a refund, less any cancellation charge.
+- Cancelling a paid item always triggers a refund, less any cancellation charge, which is released to the seller (BR-09).
+- If a hold expires but payment had already succeeded, the item moves to `paid`, or is cancelled and refunded if it is no longer available.
 - `disputed` covers both returns and disputes. Partial refunds do not have their own state; they are recorded against the item.
 - The status shown for an order is worked out from its items, for example "partly delivered".
 
@@ -399,8 +402,8 @@ stateDiagram-v2
 | UC-01 | FR-05, FR-20 to FR-23 | BR-01 | Catalogue, Search |
 | UC-02 | FR-30, FR-32 to FR-35, FR-60 | BR-01 to BR-03, BR-05, BR-18 | Ordering, Payments |
 | UC-03 | FR-14, FR-31, FR-34, FR-53, FR-54 | BR-04, BR-09, BR-12, BR-16 | Scheduling, Ordering |
-| UC-04 | FR-40 to FR-44, FR-70 | BR-13, BR-14 | Quotes, Ordering |
-| UC-05 | FR-63, FR-72, FR-73 | BR-06, BR-10 to BR-12, BR-17, BR-19 | Claims, Payments |
+| UC-04 | FR-40 to FR-44 | BR-13, BR-14 | Quotes, Ordering |
+| UC-05 | FR-63, FR-72, FR-73 | BR-06, BR-10 to BR-12, BR-17, BR-19, BR-20 | Claims, Payments |
 | UC-06 | FR-71 | BR-15, BR-18 | Reviews |
 | UC-07 | FR-01 to FR-04, FR-06 | BR-01 | Accounts |
 | UC-08 | FR-10 to FR-15 | BR-05 | Catalogue, Scheduling |
@@ -408,4 +411,4 @@ stateDiagram-v2
 | UC-10 | FR-61, FR-62, FR-65 | BR-06 to BR-08, BR-17 | Payments |
 | UC-11 | FR-04, FR-16, FR-17, FR-64, FR-75 | BR-01 | Administration |
 
-FR-74 (notifications) supports every use case. Quality requirements are traced in the [design model](03-design-model.md#quality-requirements-and-where-they-are-met).
+FR-70 (messages) and FR-74 (notifications) support every use case that involves both parties; both belong to the Messaging module. Quality requirements are traced in the [design model](03-design-model.md#quality-requirements-and-where-they-are-met).

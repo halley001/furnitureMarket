@@ -67,6 +67,8 @@ flowchart LR
 
 ## 5. How it works
 
+This describes the complete system. Add-ons and quoted work arrive in phase 2 (see [scope](#6-scope)).
+
 **Buying a product.** The buyer searches, chooses a variant, sees the delivery cost for their address, optionally adds assembly, and pays once even if the cart spans several sellers. Each seller receives their own order. After delivery the buyer has three days to report a problem; then the money is released to the seller.
 
 **Booking a fixed-price service.** The buyer enters an address, sees the slots of a provider who covers it, and pays. The provider does the work and marks it done. The buyer confirms, or the same three-day window passes.

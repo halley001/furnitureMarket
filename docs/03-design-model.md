@@ -64,7 +64,7 @@ Each module owns its tables. Others use its public functions or react to its eve
 | Scheduling | Crews, working hours, slots, bookings | `BookingChanged` |
 | Quotes | Quote requests, quotes, stages | `QuoteAccepted` |
 | Ordering | Cart, checkout, orders, order item state machine | `ItemPaid`, `ItemFulfilled`, `ItemCompleted`, `ItemCancelled` |
-| Delivery | Zones, prices, deliveries, proof | `DeliveryCompleted` |
+| Delivery | Zones, prices, deliveries and pickups, proof | `ZonesChanged`, `DeliveryCompleted` |
 | Payments | Charges, refunds, ledger, commission, payouts, reconciliation | `PaymentSucceeded`, `RefundCompleted` |
 | Claims | Returns, disputes, evidence, decisions | `ClaimOpened`, `ClaimResolved` |
 | Reviews | Ratings, replies | `ReviewPosted` |
@@ -83,6 +83,7 @@ flowchart LR
   Reviews --> Ordering
   Search -.-> Catalogue
   Search -.-> Reviews
+  Search -.-> Delivery
   Messaging -.-> Ordering
   Messaging -.-> Quotes
   Messaging -.-> Claims
@@ -92,7 +93,7 @@ Solid arrows are direct calls and must not form a cycle. Dotted arrows are event
 
 ## 4. Data model
 
-Conventions: UUID keys; UTC timestamps; money as a whole number of minor units plus a currency code; every table has `created_at` and `updated_at`.
+Conventions: UUID keys; UTC timestamps; money as a whole number of minor units plus a currency code (currency columns are mostly left out of the diagrams); every table has `created_at`, and `updated_at` unless it is append-only (ledger and history).
 
 ### Sellers, listings and scheduling
 
@@ -102,7 +103,7 @@ erDiagram
   user ||--o{ seller_member : "acts for"
   seller ||--|{ seller_member : has
   seller ||--o{ listing : offers
-  category ||--o{ category : parent
+  category |o--o{ category : parent
   category ||--o{ listing : groups
   listing ||--o| product_detail : "if product"
   listing ||--o| service_detail : "if service"
@@ -111,6 +112,8 @@ erDiagram
   listing ||--o{ listing_addon : "product offers"
   seller ||--o{ delivery_zone : "delivers to"
   seller ||--o{ crew : employs
+  listing ||--o{ service_crew : "if service"
+  crew ||--o{ service_crew : performs
   crew ||--o{ working_hours : has
   crew ||--o{ time_off : has
   crew ||--o{ booking : takes
@@ -178,8 +181,8 @@ erDiagram
   user ||--o{ orders : places
   seller ||--o{ orders : receives
   orders ||--|{ order_item : contains
-  checkout ||--o{ order_item : "pays for"
-  order_item ||--o{ order_item : "parent of add-on"
+  checkout |o--o{ order_item : "pays for"
+  order_item |o--o{ order_item : "parent of add-on"
   order_item ||--o{ order_item_event : history
   order_item ||--o| booking : schedules
   orders ||--o{ delivery : "shipped in"
@@ -192,8 +195,8 @@ erDiagram
   quote_request ||--o{ quote : receives
   seller ||--o{ quote : writes
   quote ||--|{ quote_stage : has
-  quote_stage ||--o| order_item : becomes
-  orders ||--o{ quote : "created or changed by"
+  quote_stage |o--o| order_item : becomes
+  orders |o--o{ quote : "created or changed by"
 
   checkout {
     uuid id PK
@@ -209,15 +212,17 @@ erDiagram
     uuid buyer_id FK
     uuid seller_id FK
     jsonb address_snapshot
+    text handover "delivery, pickup or on site"
   }
   order_item {
     uuid id PK
     uuid order_id FK
-    uuid checkout_id FK "null while planned"
+    uuid checkout_id FK "null until a checkout is opened"
     uuid parent_item_id FK
     text kind "product, service, quote_stage, delivery"
-    uuid variant_id FK
-    uuid listing_id FK
+    uuid variant_id FK "products only"
+    uuid listing_id FK "products and services"
+    uuid quote_stage_id FK "quote stages only"
     jsonb snapshot "title, options, terms"
     int quantity
     bigint net_minor
@@ -295,7 +300,7 @@ Supporting tables not drawn: `conversation`, `message`, `notification`, `outbox`
 | Rule | How |
 |---|---|
 | Stock not oversold (NFR-04) | `CHECK (stock_reserved BETWEEN 0 AND stock_on_hand)`; reserve with one conditional `UPDATE` |
-| Crew not double-booked (BR-04) | Exclusion constraint on `(crew_id WITH =, period WITH &&)` where status is `held` or `confirmed` |
+| Crew not double-booked (BR-04) | Exclusion constraint (GiST, with the `btree_gist` extension) on `(crew_id WITH =, period WITH &&)` where status is `held` or `confirmed` |
 | Ledger balances (NFR-05) | Deferred constraint trigger: entries of a transaction sum to zero. Entries are never updated or deleted |
 | No duplicate webhook or posting | Unique provider event ID and `source_key` |
 | One review per item (BR-15) | Unique `review.order_item_id` |
@@ -318,7 +323,8 @@ sequenceDiagram
   W->>O: POST /checkouts (idempotency key)
   O->>C: Reserve stock and hold slots
   alt something unavailable
-    C-->>W: 409 with the changed items
+    C-->>O: Not available
+    O-->>W: 409 with the changed items
   else all reserved
     O->>O: Create checkout, orders, items (awaiting_payment)
     Note over O,C: Same database transaction
@@ -356,7 +362,8 @@ sequenceDiagram
   O->>O: Stage 1 awaiting_payment, others planned
   Q->>Q: Reject the other quotes, close request
   loop each stage
-    B->>P: Pay stage through a new checkout
+    B->>O: Open a checkout for the stage
+    O->>P: Create payment, paid as in Checkout above
     P-->>O: PaymentSucceeded
     S->>O: Mark stage done, with photos
     B->>O: Accept, or 3 days pass
@@ -371,7 +378,7 @@ Work on stages can be scheduled with the same bookings as fixed-price services.
 ### Release and payout
 
 1. When an item is fulfilled, Ordering sets `release_due_at` to three days later.
-2. An hourly job completes due items that have no open claim. It locks each item and checks its status again, so a claim opened at the same moment wins or loses cleanly.
+2. An hourly job completes due items that are still `fulfilled`; opening a claim moves an item to `disputed`. The job locks each item and checks its status again, so a claim opened at the same moment wins or loses cleanly.
 3. `ItemCompleted` makes Payments post the release to the ledger.
 4. A scheduled job pays out positive balances of sellers who are not suspended, using the payout ID as the idempotency key.
 5. A daily job compares the ledger with the provider's report and raises an alert on any difference.
@@ -392,18 +399,19 @@ After payout, 100 remains in provider clearing: the marketplace's commission.
 
 ## 6. API outline
 
-REST with JSON under `/api/v1`. Lists use cursor paging. Creating a checkout, refund or quote acceptance requires an `Idempotency-Key` header. Errors follow RFC 9457 (problem details).
+REST with JSON under `/api/v1`. Lists use cursor paging. Creating a checkout, accepting a quote and deciding a claim require an `Idempotency-Key` header. Errors follow RFC 9457 (problem details).
 
 | Area | Endpoints |
 |---|---|
 | Accounts | `POST /auth/register`, `POST /auth/login`, `GET/PATCH /me`, `/me/addresses`, `POST /seller-applications` |
-| Discovery | `GET /search?q=&type=&category=&lat=&lng=`, `GET /listings/{id}`, `GET /listings/{id}/slots?from=&to=&address=`, `GET /sellers/{id}` |
-| Buying | `GET /cart`, `POST/PATCH/DELETE /cart/items`, `POST /checkouts`, `GET /checkouts/{id}` |
+| Discovery | `GET /search?q=&type=&category=&lat=&lng=`, `GET /listings/{id}`, `GET /listings/{id}/slots?from=&to=&address=`, `GET /sellers/{id}`, `POST /listings/{id}/report` |
+| Buying | `GET /cart`, `POST/PATCH/DELETE /cart/items`, `POST /checkouts` (for the cart or for one due quote stage), `GET /checkouts/{id}` |
 | Orders | `GET /orders`, `GET /orders/{id}`, `POST /order-items/{id}/accept`, `/cancel`, `/reschedule`, `/claims`, `/review` |
 | Quotes | `POST /quote-requests`, `GET /quote-requests/{id}`, `POST /quotes/{id}/accept`, `/reject` |
-| Seller | `/seller/listings`, `/seller/crews`, `/seller/delivery-zones`, `POST /seller/order-items/{id}/confirm`, `/decline`, `/start`, `/fulfil`, `POST /seller/quotes`, `GET /seller/balance`, `/seller/payouts` |
+| Seller | `/seller/listings`, `/seller/crews`, `/seller/delivery-zones`, `POST /seller/order-items/{id}/confirm`, `/decline`, `/start`, `/fulfil`, `/seller/deliveries`, `/seller/quote-requests`, `POST /seller/quotes`, `GET /seller/balance`, `/seller/payouts` |
 | Claims | `GET /claims/{id}`, `POST /claims/{id}/evidence`, `/respond`, `/escalate` |
 | Messaging | `/conversations`, `/conversations/{id}/messages` |
+| Files | `POST /uploads` (returns a signed upload URL) |
 | Admin | `/admin/sellers`, `/admin/listings`, `/admin/reports`, `/admin/categories`, `/admin/commission-rules`, `POST /admin/claims/{id}/decide` |
 | Webhooks | `POST /webhooks/payments`, `POST /webhooks/identity` |
 
