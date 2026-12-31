@@ -1,6 +1,6 @@
 # 3. Design model
 
-Shows how the [requirements](02-requirements-model.md) are met. Technology names are recommendations; nothing has been built.
+Shows how the [requirements](02-requirements-model.md) are met. Next.js is chosen for the web app, and its public pages are built. The other technology names are recommendations.
 
 ## 1. Main decisions
 
@@ -14,7 +14,7 @@ Shows how the [requirements](02-requirements-model.md) are met. Technology names
 | D6 | PostgreSQL for everything at first, including search and the job queue | One system to run and back up; adequate for 50,000 listings | Search may move to a dedicated engine later |
 | D7 | Side effects go through an outbox table | An email or refund is never lost or sent for a change that was rolled back | Handlers must tolerate repeats |
 
-**Suggested stack:** TypeScript throughout; Next.js for the web front end; NestJS for the API and worker; PostgreSQL with PostGIS for location; S3-compatible storage with a CDN for photos. If the team knows another mainstream stack better, use that; nothing below depends on this one except PostgreSQL.
+**Stack:** TypeScript throughout; Next.js for the web front end (chosen, in [`web`](../web/README.md)). Suggested for the rest: NestJS for the API and worker; PostgreSQL with PostGIS for location; S3-compatible storage with a CDN for photos. If the team knows another mainstream stack better, use that; nothing below depends on this one except PostgreSQL.
 
 ## 2. Architecture
 
@@ -510,7 +510,7 @@ Choices made in these pages that the requirements do not settle yet:
 - A seller writes a listing in one language, and it is shown as written. Only the sample listings are translated.
 - Emails use the language the user chose last.
 - Where a text needs a minimum length, a Chinese character counts as two letters.
-- The drafts look up each English text in a list. The real site should give each text a key and each language its own web address, so that search engines find all three.
+- The drafts look up each English text in a list. The [web app](../web/README.md) gives each text a key and each language its own web address, such as `/fr/search`, so that search engines can find all three. Until launch it asks search engines to stay away, because the listings are samples.
 - The published drafts count visits and loading speed with Vercel ([`site/visits.js`](../site/visits.js)). Only the page address and the listing number are sent, never order numbers or search words. The real site should name this in its privacy notice.
 - VAT is shown only for sellers who must charge it.
 - Browsing and the cart need no account. Checkout, orders and the seller pages do.
@@ -576,9 +576,9 @@ Identity documents stay with the verification provider where possible. On accoun
 
 | Step | Result | Depends on |
 |---|---|---|
-| 1 | Project skeleton, sign-in, roles, automated tests and deployment | |
+| 1 | Project skeleton, sign-in, roles, automated tests and deployment. The web skeleton and its first tests exist; sign-in needs the API and a hosted database | |
 | 2 | Seller application and approval; product listings; categories | 1 |
-| 3 | Search, listing and seller pages | 2 |
+| 3 | Search, listing and seller pages. The search and listing pages exist, with sample listings instead of the API | 2 |
 | 4 | Cart, checkout, orders, payment, ledger, refunds, release, payouts, reconciliation | 3, and answers to Q1 and Q2 |
 | 5 | Products: delivery zones, pickup, delivery and proof | 4 |
 | 6 | Services: service listings, crews, slots, bookings | 4 |

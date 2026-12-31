@@ -4,7 +4,7 @@ A platform where people can **buy** furniture, **request** custom work, and **us
 
 The marketplace is based in Mutengene, Cameroon. It serves the South West Region and all of Cameroon.
 
-The project is at the design stage; there is no application code yet.
+The [web app](web/README.md) has been started: its public pages work with sample listings, and nothing can be ordered yet. The [design drafts](docs/03-design-model.md#page-designs) show every other page.
 
 | Document | Answers |
 |---|---|

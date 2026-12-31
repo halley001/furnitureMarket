@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <!-- A chair whose seat is the tape measure. Colours from theme.css. The marks show from 48 px up. -->
+  <style>.marks{display:none}@media(min-width:48px){.marks{display:inline}}</style>
+  <rect width="16" height="16" rx="2" fill="#1d3fae"/>
+  <path fill="#fff" d="M4 2h8v12h-2V4H9v4H7V4H6v10H4z"/>
+  <path fill="#ffd02e" d="M3 8h10v2H3z"/>
+  <path class="marks" fill="#17191f" d="M4.75 8h.5v1h-.5zm2 0h.5v1h-.5zm2 0h.5v1h-.5zm2 0h.5v1h-.5z"/>
+</svg>

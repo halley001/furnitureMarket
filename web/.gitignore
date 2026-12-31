@@ -1,0 +1,3 @@
+next-env.d.ts
+# Copied from img/products by scripts/photos.ts
+public/photos/

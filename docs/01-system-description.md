@@ -1,6 +1,6 @@
 # 1. System description
 
-**Status:** draft for review. No application code exists yet, so everything here is a proposal, not a description of an existing system.
+**Status:** draft for review. Only the public pages of the [web app](../web/README.md) exist so far, with sample listings. The rest is a proposal, not a description of an existing system.
 
 ## 1. Purpose
 
