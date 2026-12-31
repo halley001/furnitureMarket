@@ -130,7 +130,7 @@ export const fr: Record<Key, string> = {
   "item.choose": "Taille",
   "item.sold.out": "Épuisé",
   "item.have.made": "Sur commande, prêt dans environ {n} jours",
-  "item.have.stock": "En stock, {n} disponibles",
+  "item.have.stock": "{n} en stock",
   "item.have.used": "D’occasion, état : {condition}. Un seul.",
   "item.order": "Ajouter au panier",
   "item.order.later": "Les commandes ne sont pas encore ouvertes.",

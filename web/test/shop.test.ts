@@ -9,6 +9,7 @@ import {zh} from '../lib/messages/zh.ts';
 import {listings, ratings, reviews, sellers} from '../lib/sample.ts';
 import {readSearch, writeSearch, type Params} from '../lib/search.ts';
 import {getProduct, getService, search} from '../lib/shop.ts';
+import {cheapest, priceOf} from '../lib/show.ts';
 import {texts} from '../lib/text.ts';
 import {areaText, feeTo, hoursLines, SOUTH_WEST, townOf} from '../lib/towns.ts';
 
@@ -48,6 +49,8 @@ test('words are found in every language, and in any order', async () => {
   assert.deepEqual(await ids({q: 'mirror wardrobes'}), ['L-3']);
   assert.ok((await ids({q: 'armoire'})).includes('L-3'));
   assert.ok((await ids({q: '衣柜'})).includes('L-3'));
+  for (const q of ["l'armoire", 'l’armoire', 'armoires', 'armoire au miroir']) assert.ok((await ids({q})).includes('L-3'), q);
+  assert.deepEqual(await ids({q: 'glasses'}), await ids({q: 'glass'}));
   assert.deepEqual(await ids({q: 'zzzz'}), []);
 });
 test('filters narrow the list, and the price shown matches them', async () => {
@@ -85,4 +88,12 @@ test('prices, hours and areas are written for each language', () => {
   assert.deepEqual(hoursLines(seller('sample-beds').hours, texts('en')), ['Monday to Saturday, 08:00 to 17:00']);
   assert.equal(areaText(SOUTH_WEST, texts('en')), 'the South West Region');
   assert.equal(areaText(['Kumba', 'Buea'], texts('fr')), 'Kumba et Buea');
+});
+test('the price shown leaves out versions that are sold out', () => {
+  const l = listings.find(x => x.id === 'L-5')!, tx = texts('en');
+  assert.ok(l.type === 'product');
+  assert.equal(priceOf(l, tx), 'From 70,000\u00a0FCFA');
+  const [big, small] = l.versions, sold = {...l, versions: [big, {...small, stock: 0}]};
+  assert.equal(priceOf(sold, tx), '85,000\u00a0FCFA');
+  assert.deepEqual([cheapest(l).index, cheapest(sold).index], [1, 0]);
 });

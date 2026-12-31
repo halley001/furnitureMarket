@@ -81,6 +81,7 @@ select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
   .side.shown{display:block;padding-bottom:24px;border-bottom:1px solid var(--line)}
   .tools .open{display:inline-flex}
 }
+@media(max-width:860px) and (scripting:none){.side{display:block}.tools .open{display:none}}
 @media(max-width:600px){
   .find{grid-template-columns:minmax(0,1fr) auto}
   .find label:first-child{grid-column:1/-1}

@@ -23,6 +23,6 @@ PNG copies of the diagrams in [`docs/`](../docs), for slides, print and sharing.
 
 1. **For a non-technical audience, use 01, 02 and 04.** The others are for developers.
 2. **Print 09 and 10 on A3, or split them.** They hold the most detail and are hard to read on a slide. 09 divides naturally into sellers and listings, and scheduling.
-3. **Add screen sketches next.** There is no picture yet of what buyers and sellers will see. Start with the product page, checkout, service booking and seller dashboard.
+3. **Use the page drafts to show what people will see.** The [design model](../docs/03-design-model.md#page-designs) lists a working draft of every main page for buyers and sellers. The admin pages are not drawn yet.
 4. **Keep product photos out of this repository.** Sellers' photos belong in file storage, as the design describes.
 5. **Set photo rules for sellers before launch.** Suggested: at least 1600 px on the long side; a plain front view, one in a room, one close-up of the material, and one showing dimensions; clear photos of any damage on pre-owned items; before-and-after photos for services.

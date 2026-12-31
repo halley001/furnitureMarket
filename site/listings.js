@@ -15,7 +15,8 @@ const sizeText = v => v.w && v.d && v.h ? `${v.w} × ${v.d} × ${v.h} cm` : '';
 const versionName = v => (v.name || '').trim() || (v.w && v.d ? `${v.w} × ${v.d} cm` : '');
 const priceText = d => {
   if (d.type === 'service') return d.price ? money(d.price) : 'No price yet';
-  const p = d.versions.map(v => v.price).filter(Boolean);
+  // A sold-out version's price is left out, unless everything is sold out.
+  const left = d.versions.filter(v => canBuy(d, v)), p = (left.length ? left : d.versions).map(v => v.price).filter(Boolean);
   return p.length ? (new Set(p).size > 1 ? 'From ' : '') + money(Math.min(...p)) : 'No price yet';
 };
 const blank = type => type === 'service'

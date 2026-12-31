@@ -9,7 +9,7 @@ export type FitTexts = Record<'h' | 'p' | 'w' | 'd' | 'height' | 'plan' | 'range
 /** Draws the piece in the buyer's room, to scale, and says whether it fits. */
 export function FitRoom({item, texts: x, comma}: {item: Size; texts: FitTexts; comma: string}) {
   const [typed, setTyped] = useState({w: '300', d: '240', h: '250'});
-  const room = {w: Number(typed.w), d: Number(typed.d), h: Number(typed.h)}, ok = Object.values(room).every(n => n >= 20 && n <= 1500);
+  const room = {w: Math.floor(Number(typed.w)), d: Math.floor(Number(typed.d)), h: Math.floor(Number(typed.h))}, ok = Object.values(room).every(n => n >= 20 && n <= 1500);
   const f = fit(item, room), scale = Math.min(440 / Math.max(room.w, f.w), 310 / Math.max(room.d, f.d)), cx = 305, cy = 172;
   const over = ([[f.left.w, x.wide], [f.left.d, x.deep], [f.left.h, x.high]] as const).filter(([n]) => n < 0).map(([n, text]) => fill(text, {n: -n}));
   const box = (w: number, d: number) => ({x: cx - w * scale / 2, y: cy - d * scale / 2, width: w * scale, height: d * scale});

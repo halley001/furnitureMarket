@@ -155,9 +155,9 @@ function toUrl(push){
 const known=s=>placeOf(s.place);
 
 const words=t=>(plain(t).match(/[\p{L}\p{N}]+/gu)||[]);
-const SKIP=['le','la','les','un','une','de','du','des','et','ou','pour','avec','en','sur','mon','ma','a','an','the','and','or','of','for','with','in','to','my','的','和','或','我','要'];
+const SKIP=['l','d','le','la','les','au','aux','dans','chez','un','une','de','du','des','et','ou','pour','avec','en','sur','mon','ma','a','an','the','and','or','of','for','with','in','to','my','的','和','或','我','要'];
 function score(l,q){
-  const want=words(LANG==='zh'&&Intl.Segmenter?[...new Intl.Segmenter('zh',{granularity:'word'}).segment(q)].map(x=>x.segment).join(' '):q).filter(w=>!SKIP.includes(w)).map(w=>w.length>3?w.replace(/s$/,''):w); if(!want.length) return 1;
+  const want=words(LANG==='zh'&&Intl.Segmenter?[...new Intl.Segmenter('zh',{granularity:'word'}).segment(q)].map(x=>x.segment).join(' '):q).filter(w=>!SKIP.includes(w)).map(w=>w.replace(/(?<=.{3})(es|s|x)$/,'')); if(!want.length) return 1;
   const d=l.data, both=t=>words(t+' '+tr(t)), parts=[[both(d.title),5],[both(d.category),3],[both([d.text,d.included||'',KINDS[d.kind]||'',...(d.materials||[])].join('. ')),1]];
   let sum=0;
   for(const w of want){ const p=parts.find(([list])=>list.some(x=>/\p{Script=Han}/u.test(w)?x.includes(w):x.startsWith(w))); if(!p) return 0; sum+=p[1]; }

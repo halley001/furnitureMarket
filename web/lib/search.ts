@@ -42,12 +42,12 @@ export function writeSearch(s: Partial<Search>) {
 }
 export const cleared = (s: Search): Partial<Search> => ({q: s.q, place: s.place, type: s.type, sort: s.sort});
 
-const SKIP = new Set(['le', 'la', 'les', 'un', 'une', 'de', 'du', 'des', 'et', 'ou', 'pour', 'avec', 'en', 'sur', 'mon', 'ma', 'a', 'an', 'the', 'and', 'or', 'of', 'for', 'with', 'in', 'to', 'my', '的', '和', '或', '我', '要']);
+const SKIP = new Set(['l', 'd', 'au', 'aux', 'dans', 'chez', 'le', 'la', 'les', 'un', 'une', 'de', 'du', 'des', 'et', 'ou', 'pour', 'avec', 'en', 'sur', 'mon', 'ma', 'a', 'an', 'the', 'and', 'or', 'of', 'for', 'with', 'in', 'to', 'my', '的', '和', '或', '我', '要']);
 const HAN = /\p{Script=Han}/u;
 const words = (s: string) => plain(s).match(/[\p{L}\p{N}]+/gu) ?? [];
-/** The words worth looking for. Chinese has no spaces, so it is split by dictionary. */
+/** The words worth looking for, without plural endings. Chinese has no spaces, so it is split by dictionary. */
 const wanted = (q: string) => words(HAN.test(q) ? [...new Intl.Segmenter('zh', {granularity: 'word'}).segment(q)].map(x => x.segment).join(' ') : q)
-  .filter(w => !SKIP.has(w)).map(w => w.length > 3 ? w.replace(/s$/, '') : w);
+  .filter(w => !SKIP.has(w)).map(w => w.replace(/(?<=.{3})(es|s|x)$/, ''));
 
 /** 0 when a word is not found. A word in the title counts most. */
 function score(l: Listing, want: string[]) {

@@ -420,7 +420,7 @@ stateDiagram-v2
 | Use case | Requirements | Main rules | Design module |
 |---|---|---|---|
 | UC-01 | FR-05, FR-20 to FR-23 | BR-01 | Catalogue, Search |
-| UC-02 | FR-30, FR-32 to FR-35, FR-60 | BR-01 to BR-03, BR-05, BR-18 | Ordering, Payments |
+| UC-02 | FR-30, FR-32 to FR-35, FR-60 | BR-01 to BR-03, BR-05, BR-18, BR-22 | Ordering, Payments |
 | UC-03 | FR-14, FR-31, FR-34, FR-53, FR-54 | BR-04, BR-09, BR-12, BR-16 | Scheduling, Ordering |
 | UC-04 | FR-40 to FR-44 | BR-13, BR-14 | Quotes, Ordering |
 | UC-05 | FR-63, FR-72, FR-73 | BR-06, BR-10 to BR-12, BR-17, BR-19, BR-20 | Claims, Payments |
@@ -431,4 +431,4 @@ stateDiagram-v2
 | UC-10 | FR-61, FR-62, FR-65 | BR-06 to BR-08, BR-17 | Payments |
 | UC-11 | FR-04, FR-16, FR-17, FR-64, FR-75 | BR-01 | Administration |
 
-FR-70 (messages) and FR-74 (notifications) support every use case that involves both parties; both belong to the Messaging module. Quality requirements are traced in the [design model](03-design-model.md#quality-requirements-and-where-they-are-met).
+FR-70 (messages) and FR-74 (notifications) support every use case that involves both parties; both belong to the Messaging module, which also applies BR-21. Quality requirements are traced in the [design model](03-design-model.md#quality-requirements-and-where-they-are-met).

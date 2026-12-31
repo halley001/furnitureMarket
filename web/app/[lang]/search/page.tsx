@@ -75,7 +75,7 @@ export default async function SearchPage({params, searchParams}: PageProps<'/[la
     <fieldset className="choice"><legend>{legend}</legend>{options.map(([v, text]) => <label key={v}><input type="checkbox" name={name} value={v} defaultChecked={(s[name] as string[]).includes(v)} /><span>{text}</span></label>)}</fieldset>
   );
   const filters = <div className="filters">
-    <label>{t('find.category')}<select className="field" name="cat" defaultValue={s.cat}>
+    <label>{t('find.category')}<select className="field" name="cat" key={s.cat} defaultValue={s.cat}>
       <option value="">{t('find.type.all')}</option>
       {s.type !== 'service' && <optgroup label={t('nav.furniture')}>{PRODUCT_CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</optgroup>}
       {s.type !== 'product' && <optgroup label={t('find.type.service')}>{SERVICE_CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</optgroup>}
@@ -88,7 +88,7 @@ export default async function SearchPage({params, searchParams}: PageProps<'/[la
       {s.kind.includes('pre_owned') && ticks('cond', t('find.cond'), CONDITIONS.map(k => [k, t(`cond.${k}`)]))}
       {ticks('mat', t('find.mat'), MATERIALS.map(k => [k, t(`mat.${k}`)]))}
     </> : !s.type && <Link className="link" href={here + writeSearch({...s, type: 'product'})}>{t('find.furniture')}</Link>}
-    <label>{t('find.rating')}<select className="field" name="stars" defaultValue={s.stars}>
+    <label>{t('find.rating')}<select className="field" name="stars" key={s.stars} defaultValue={s.stars}>
       <option value="">{t('find.rating.any')}</option><option value="4">{t('find.rating.4')}</option><option value="4.5">{t('find.rating.45')}</option>
     </select></label>
     <button className="btn quiet">{t('find.apply')}</button>
@@ -97,7 +97,7 @@ export default async function SearchPage({params, searchParams}: PageProps<'/[la
   return (
     <>
       <div className="tape" aria-hidden="true" />
-      <div className="wrap"><SearchForm action={here}>
+      <div className="wrap"><SearchForm action={here} search={writeSearch(s)}>
         <div className="find">
           <label>{t('find.what')}<input className="field" name="q" type="search" placeholder={t('find.what.hint')} defaultValue={s.q} /></label>
           <label>{t('find.where')}<input className="field" name="place" list="towns" autoComplete="off" placeholder={t('find.where.hint')} defaultValue={town ?? s.place} /></label>
@@ -114,7 +114,7 @@ export default async function SearchPage({params, searchParams}: PageProps<'/[la
         <Filters label={t('find.filters')} button={used.length ? t('find.filters.n', {n: used.length}) : t('find.filters')} filters={filters}
           tools={<>
             <p className="n" role="status">{count}</p>
-            <label><span>{t('find.sort')}</span><select className="field" name="sort" defaultValue={s.sort}>
+            <label><span>{t('find.sort')}</span><select className="field" name="sort" key={s.sort} defaultValue={s.sort}>
               <option value="">{t('find.sort.best')}</option><option value="low">{t('find.sort.low')}</option><option value="high">{t('find.sort.high')}</option><option value="rated">{t('find.sort.rated')}</option>
             </select></label>
           </>}

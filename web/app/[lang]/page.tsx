@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {Photo} from '../../components/Photo.tsx';
-import {pageOf, priceOf, sizeOf} from '../../lib/show.ts';
+import {cheapest, pageOf, priceOf, sizeOf} from '../../lib/show.ts';
 import {featured} from '../../lib/shop.ts';
 import {isLang, texts} from '../../lib/text.ts';
 import {PRODUCT_CATEGORIES} from '../../lib/types.ts';
@@ -30,9 +30,9 @@ export default async function Home({params}: PageProps<'/[lang]'>) {
       <section className="sec"><div className="wrap">
         <div className="head"><h2>{t('home.fit.h')}</h2><p>{t('home.fit.p')}</p></div>
         <ul className="cats" aria-label={t('home.categories')}>{PRODUCT_CATEGORIES.map(c => <li key={c}><Link href={`${find}?cat=${c}`}>{t(`cat.${c}`)}</Link></li>)}</ul>
-        <ul className="cards">{cards.map(l => <li key={l.id}><Link href={pageOf(l, lang)}>
+        <ul className="cards">{cards.map(l => <li key={l.id}><Link href={pageOf(l, lang) + (cheapest(l).index ? `?v=${cheapest(l).index}` : '')}>
           <Photo name={l.photos[0]} alt="" sizes="(max-width:960px) 45vw, 280px" />
-          <h3>{l.title[lang]}</h3><p>{t(`kind.${l.kind}`)}, {sizeOf(l.versions[0])}</p><p className="price">{priceOf(l, tx)}</p>
+          <h3>{l.title[lang]}</h3><p>{t(`kind.${l.kind}`)}, {sizeOf(cheapest(l).version)}</p><p className="price">{priceOf(l, tx)}</p>
         </Link></li>)}</ul>
         <p className="acts"><Link className="btn" href={`${find}?type=product`}>{t('home.all')}</Link></p>
       </div></section>
