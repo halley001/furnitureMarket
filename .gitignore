@@ -1,0 +1,101 @@
+# Original photos: kept on this computer only, never uploaded.
+# The edited versions in img/products/ are committed.
+/*.jfif
+
+# Passwords, keys and private settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
+/secrets/
+
+# Files uploaded by users (identity documents, photos)
+/uploads/
+
+# Database copies and local databases (db/schema.sql and db/test.sql are committed)
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+/pgdata/
+
+# Node
+node_modules/
+.npm/
+.pnpm-store/
+.yarn/*
+!.yarn/releases/
+!.yarn/patches/
+!.yarn/plugins/
+*.tsbuildinfo
+.eslintcache
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Build results and caches
+dist/
+build/
+.next/
+.cache/
+.parcel-cache/
+.vite/
+.turbo/
+
+# Test results
+coverage/
+playwright-report/
+test-results/
+
+# Logs and temporary files
+logs/
+*.log
+*.pid
+tmp/
+*.tmp
+*.tmp.*
+
+# Hosting tools
+.vercel/
+.netlify/
+.wrangler/
+
+# Claude Code: personal settings (launch.json is shared)
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*~
+
+# Windows, macOS and Linux
+Thumbs.db
+ehthumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+.DS_Store
+._*
+.directory
+.Trash-*
