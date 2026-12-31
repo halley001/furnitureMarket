@@ -54,6 +54,7 @@
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="orders.js"></script>
 <script src="chats.js"></script>
 <script>
@@ -65,6 +66,7 @@ const say=(o,i)=>{
   if(i.status==='in_progress') return i.due?`Expected ${day(i.due)}.`:'';
   if(i.status==='fulfilled') return `Accept it or report a problem by ${day(plus(i.hist.fulfilled,INSPECT_DAYS))}.`;
   if(i.status==='disputed') return i.claim.support?'A support agent is deciding.':i.claim.offer?'The seller has made you an offer.':i.claim.refused?'The seller has said no. You can ask support to decide.':i.claim.agreed?'The seller has agreed.':`The seller has until ${day(plus(i.claim.at,ANSWER_DAYS))} to answer.`;
+  const n=o.items.findIndex((x,k)=>Reviews.can(o,k)); if(n>=0) return `You can review it until ${day(Reviews.until(o.items[n]))}.`;
   return '';
 };
 function draw(){
@@ -80,7 +82,7 @@ function draw(){
         <div class="end">${tag(o,i)}<b>${money(o.items.reduce((n,x)=>n+cost(x),0)+o.fee)}</b></div></a></li>`;}).join('')+`</ul></section>`;
   }).join('')||'<section class="group"><h2>No orders yet</h2><p>What you buy and book appears here.</p><p class="acts"><a class="btn" href="search.html">Start looking</a></p></section>';
 }
-$('reset').onclick=()=>{ Orders.reset(); draw(); $('say').textContent='The sample orders are back to the start.'; };
+$('reset').onclick=()=>{ Orders.reset(); Reviews.reset(); draw(); $('say').textContent='The sample orders are back to the start.'; };
 draw();
 }
 </script>

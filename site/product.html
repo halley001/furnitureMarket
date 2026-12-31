@@ -56,6 +56,7 @@ h1{overflow-wrap:anywhere}
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="listings.js"></script>
 <script>
 {
@@ -72,7 +73,7 @@ $('main').innerHTML=`<div class="wrap top"><ol class="crumbs" aria-label="You ar
 <div class="wrap product">
   <div class="photo" id="photos">${gallery(d)}</div>
   <form class="buy" id="buy">
-    <div><h1 class="small">${esc(d.title)}</h1><p class="by">${used?'Sold':'Made and sold'} by ${esc(l.seller)}, identity checked</p><p class="by">${ratingText(l)}</p></div>
+    <div><h1 class="small">${esc(d.title)}</h1><p class="by">${used?'Sold':'Made and sold'} by ${esc(l.seller)}, identity checked</p><p class="by"><a class="ask" style="font-weight:400" href="#reviews">${ratingText(l)}</a></p></div>
     <div><p class="price" id="price"></p><p class="size" id="size"></p></div>
     ${many?`<fieldset class="choice"><legend>${d.versions.some(x=>(x.name||'').trim())?'Choose one':'Size'}</legend>${d.versions.map((x,n)=>`<label><input type="radio" name="v" value="${n}" ${x===v?'checked':''} ${canBuy(d,x)?'':'disabled'}><span>${esc(versionName(x))}<small>${canBuy(d,x)?money(x.price):'Sold out'}</small></span></label>`).join('')}</fieldset>`:''}
     <p class="about">${esc(d.text)}</p>
@@ -110,9 +111,9 @@ $('main').innerHTML=`<div class="wrap top"><ol class="crumbs" aria-label="You ar
     <p>${made?'You can cancel free of charge until the seller starts making it. Because it is made for you, you can return it only if it is faulty or not as described.':'You can cancel free of charge until it is sent, and return it within 15 days of delivery. You pay the return transport unless it is faulty or not as described.'}</p>
   </div>
   <div><h2>The seller</h2><p>${esc(l.seller)} works from ${home}.${send?` Delivery costs ${deliveryText(l.seller)}.`:''}</p>${fetch?`<p>Collection hours:</p>${hoursList(l.seller)}`:''}${moreFrom(l)}</div>
-  <div><h2>Reviews</h2><p>${l.rating?`${l.rating[0]} of 5, from ${l.rating[1]} buyers.`:'No reviews yet.'} Only people who have bought this can review it.</p>
-    <p class="note">Sample listing: the seller, ratings, sizes and prices are examples.</p></div>
-</div></section>`;
+</div></section>${reviewSection(l)}
+<div class="wrap"><p class="note" style="margin:0 0 40px">Sample listing: the seller, ratings, sizes and prices are examples.</p></div>`;
+wireReviews();
 
 const form=$('buy');
 wireGallery($('photos'),d);

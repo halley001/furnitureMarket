@@ -93,7 +93,7 @@ Builds on the [system description](01-system-description.md) and uses its glossa
 | FR-73 | A buyer can open a dispute; both sides submit evidence and a support agent decides | M | 1 |
 | FR-74 | Users are notified by email of events that need action or change an order | M | 1 |
 | FR-75 | Staff actions on users, listings and money are recorded in an audit log | M | 1 |
-| FR-76 | A buyer or seller can report a conversation to support | M | 1 |
+| FR-76 | A buyer or seller can report a conversation to support, and a seller can report a review of their work | M | 1 |
 
 ## 2. Business rules
 
@@ -123,6 +123,7 @@ Numeric values are proposed defaults and should be configurable.
 | BR-20 | An item that is faulty, or not as described or agreed, can be disputed up to 30 days after fulfilment, even if the money has been released |
 | BR-21 | Phone numbers, email addresses and links in messages are hidden until the buyer has paid for an order with that seller. Only the hidden form is stored |
 | BR-22 | Everyone sees the town a seller works from. Only a buyer who has paid for an order to collect sees the exact pickup place |
+| BR-23 | A review or a reply cannot contain phone numbers, email addresses or links, and cannot be changed after it is sent. It shows the buyer's first name and one letter of the family name |
 
 ## 3. Quality requirements
 
@@ -423,7 +424,7 @@ stateDiagram-v2
 | UC-03 | FR-14, FR-31, FR-34, FR-53, FR-54 | BR-04, BR-09, BR-12, BR-16 | Scheduling, Ordering |
 | UC-04 | FR-40 to FR-44 | BR-13, BR-14 | Quotes, Ordering |
 | UC-05 | FR-63, FR-72, FR-73 | BR-06, BR-10 to BR-12, BR-17, BR-19, BR-20 | Claims, Payments |
-| UC-06 | FR-71 | BR-15, BR-18 | Reviews |
+| UC-06 | FR-71, FR-76 | BR-15, BR-18, BR-23 | Reviews |
 | UC-07 | FR-01 to FR-04, FR-06 | BR-01 | Accounts |
 | UC-08 | FR-10 to FR-15 | BR-05 | Catalogue, Scheduling |
 | UC-09 | FR-50 to FR-52, FR-54 to FR-56 | BR-03, BR-07, BR-10 | Ordering, Delivery |

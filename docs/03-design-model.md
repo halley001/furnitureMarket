@@ -413,9 +413,9 @@ REST with JSON under `/api/v1`. Lists use cursor paging. Creating a checkout, ac
 | Accounts | `POST /auth/register`, `POST /auth/login`, `GET/PATCH /me`, `/me/addresses`, `POST /seller-applications` |
 | Discovery | `GET /search?q=&type=&category=&lat=&lng=`, `GET /listings/{id}`, `GET /listings/{id}/slots?from=&to=&address=`, `GET /sellers/{id}`, `POST /listings/{id}/report` |
 | Buying | `GET /cart`, `POST/PATCH/DELETE /cart/items`, `POST /checkouts` (for the cart or for one due quote stage), `GET /checkouts/{id}` |
-| Orders | `GET /orders`, `GET /orders/{id}`, `POST /order-items/{id}/accept`, `/cancel`, `/reschedule`, `/claims`, `/review` |
+| Orders | `GET /orders`, `GET /orders/{id}`, `POST /order-items/{id}/accept`, `/cancel`, `/reschedule`, `/claims`, `/review`, `GET /listings/{id}/reviews` |
 | Quotes | `POST /quote-requests`, `GET /quote-requests/{id}`, `POST /quotes/{id}/accept`, `/reject` |
-| Seller | `/seller/listings`, `/seller/crews`, `/seller/delivery-zones`, `POST /seller/order-items/{id}/confirm`, `/decline`, `/start`, `/fulfil`, `/seller/deliveries`, `/seller/quote-requests`, `POST /seller/quotes`, `GET /seller/balance`, `/seller/payouts` |
+| Seller | `/seller/listings`, `/seller/crews`, `/seller/delivery-zones`, `POST /seller/order-items/{id}/confirm`, `/decline`, `/start`, `/fulfil`, `/seller/deliveries`, `/seller/quote-requests`, `POST /seller/quotes`, `GET /seller/balance`, `/seller/payouts`, `GET /seller/reviews`, `POST /seller/reviews/{id}/reply`, `/report` |
 | Claims | `GET /claims/{id}`, `POST /claims/{id}/evidence`, `/respond`, `/escalate` |
 | Messaging | `/conversations`, `/conversations/{id}/messages` |
 | Files | `POST /uploads` (returns a signed upload URL) |
@@ -457,7 +457,7 @@ Taken from the carpenter's workshop: chalk-line blue, tape-measure yellow and pl
 
 ### Page designs
 
-These are working drafts with sample content. They do not call the API yet. Every page is in English, French and Simplified Chinese: [`site/lang.js`](../site/lang.js) holds the language choice, and [`site/lang-fr.js`](../site/lang-fr.js) and [`site/lang-zh.js`](../site/lang-zh.js) hold the texts. The sample shop settings are kept in the browser by [`site/shops.js`](../site/shops.js), the sample cart by [`site/cart.js`](../site/cart.js), the sample orders by [`site/orders.js`](../site/orders.js), the sample listings by [`site/listings.js`](../site/listings.js), the sample messages by [`site/chats.js`](../site/chats.js), and the sample accounts by [`site/account.js`](../site/account.js), which never stores or checks a password; buyer and seller pages share them. Card fields are left out on purpose: they belong to the payment provider's own form (FR-60). The 10% commission, and which sample sellers charge VAT, are examples (Q7).
+These are working drafts with sample content. They do not call the API yet. Every page is in English, French and Simplified Chinese: [`site/lang.js`](../site/lang.js) holds the language choice, and [`site/lang-fr.js`](../site/lang-fr.js) and [`site/lang-zh.js`](../site/lang-zh.js) hold the texts. The sample shop settings are kept in the browser by [`site/shops.js`](../site/shops.js), the sample cart by [`site/cart.js`](../site/cart.js), the sample orders by [`site/orders.js`](../site/orders.js), the sample listings by [`site/listings.js`](../site/listings.js), the sample messages by [`site/chats.js`](../site/chats.js), the sample reviews by [`site/reviews.js`](../site/reviews.js), and the sample accounts by [`site/account.js`](../site/account.js), which never stores or checks a password; buyer and seller pages share them. Card fields are left out on purpose: they belong to the payment provider's own form (FR-60). The 10% commission, and which sample sellers charge VAT, are examples (Q7).
 
 | Page | File | What it settles |
 |---|---|---|
@@ -476,8 +476,10 @@ These are working drafts with sample content. They do not call the API yet. Ever
 | Orders | [`site/orders.html`](../site/orders.html) | Orders that need the buyer come first: to accept, late, or with an offer to answer |
 | Order | [`site/order.html`](../site/order.html) | The history of each item and where its money is (FR-55, BR-06). Accepting and cancelling first show exactly what will be paid or refunded (BR-07, BR-09, BR-10) |
 | Report a problem | [`site/problem.html`](../site/problem.html) | Offers only the reasons and outcomes allowed for that item today (BR-11, BR-12, BR-20), then freezes the money (UC-05) |
+| Write a review | [`site/review.html`](../site/review.html) | A rating from 1 to 5 and an optional comment (FR-71, BR-15, BR-23), opened from a finished item in the order. A low rating also points to reporting a problem, because a review does not refund anything. Listing pages show the average, how many gave each rating, and the comments |
 | Seller: your work | [`site/seller.html`](../site/seller.html) | One list for orders and bookings, sorted by what needs doing first. Late work is at the top |
 | Seller: one item | [`site/seller-order.html`](../site/seller-order.html) | The next action stays at the bottom of the phone screen. Covers confirming or declining (FR-50, BR-03), sending, proof of delivery by code or photo (FR-52), finishing with photos (FR-54), cancelling (BR-12) and answering a problem (UC-05, BR-19) |
+| Seller: reviews | [`site/reviews.html`](../site/reviews.html) | Reviews without an answer come first. The seller answers once (FR-71), or reports a review to support (FR-76) |
 | Seller: shop settings | [`site/shop-settings.html`](../site/shop-settings.html) | Town, delivery prices and towns, pickup (FR-51, BR-22), working hours and days off (FR-14), and the towns for jobs. The parts a seller does not use are folded away. Unsaved changes are kept, and booked jobs that now fall outside the hours are listed after saving |
 | Seller: listings | [`site/listings.html`](../site/listings.html) | Grouped by [listing state](02-requirements-model.md#listing): not finished, being checked, for sale, paused. Pause, resume, archive (FR-10) and the reviewer's request for a change (FR-17) |
 | Seller: add or edit a listing | [`site/listing-edit.html`](../site/listing-edit.html) | One short step per screen, saved as the seller types: photos, description, size (furniture only), price, check. Furniture records type, size, weight, material, assembly and versions (FR-11, FR-12); a service records a fixed price, duration, area and what is included (FR-13) |
@@ -498,6 +500,11 @@ Choices made in these pages that the requirements do not settle yet:
 - What people type in a message is shown as typed, in the language they wrote it in. Only ready-made messages are translated. Automatic translation would need an outside service.
 - Before an order, the seller sees the buyer's first name and one letter of the family name.
 - A phone number inside a photo is not detected. Reports and support handle that case.
+- A review appears at once. Contact details are refused before it is sent. Support can hide a review, but a low rating alone is no reason to.
+- A reported review stays on the site until support decides.
+- The rating of a listing is the plain average of its reviews. A listing without reviews says so.
+- The seller has no time limit to answer a review.
+- When an account is deleted, its reviews stay, without the name.
 - When an account is deleted, its questions about listings are erased. Messages about orders stay with the payment records, without the name.
 - A seller writes a listing in one language, and it is shown as written. Only the sample listings are translated.
 - Emails use the language the user chose last.
@@ -523,7 +530,7 @@ Custom work requests and add-ons, such as assembly with a product, are phase 2 a
 | Card data exposure | Provider-hosted form; the system stores only references |
 | Forged webhooks | Signature check, then deduplication by event ID |
 | Fake sellers | Identity check, manual approval, payout only after inspection window |
-| Fake reviews | Only completed purchases can be reviewed |
+| Fake reviews | Only completed purchases can be reviewed, once per item (BR-15). Sellers cannot review themselves (BR-18) |
 | Deals moved off the platform | Contact details in messages are masked until an order is paid (BR-21); protection terms are explained to buyers |
 | Malicious uploads | Type and size limits, images re-encoded, location data removed, served from a separate domain |
 | Staff misuse | Role-based access, second factor, audit log, second approval for large manual refunds |

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Write a review | Furniture Market</title>
+<meta name="description" content="Say how your order was.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:760px;padding-block:8px clamp(48px,6vw,84px)}
+#f{display:grid;gap:30px;margin-top:26px}
+#f legend h2,#f h2{font-size:24px;margin-bottom:8px}
+#f label{font-size:16px}
+.rate{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.rate span{align-items:center;text-align:center;padding:8px 2px;min-height:76px}
+.rate b{font-size:22px}
+@media(max-width:560px){.rate{grid-template-columns:minmax(0,1fr)}.rate span{flex-direction:row;justify-content:flex-start;gap:12px;min-height:50px;padding-inline:16px}.rate b{min-width:2.2em}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><ol class="crumbs" aria-label="You are here" style="padding-top:14px"><li><a href="orders.html">Your orders</a></li><li><a id="up" href="orders.html">Order</a></li></ol></div>
+<div class="wrap"><div class="page" id="view">
+  <h1 class="small" id="h"></h1>
+  <div class="line" id="what" style="border:0;padding-bottom:0"></div>
+  <form id="f" novalidate>
+    <fieldset class="choice rate" id="stars"><legend><h2>Your rating</h2></legend></fieldset>
+    <p class="cash" id="help" hidden></p>
+    <div><h2>Tell other buyers, if you like</h2><label for="text">Your comment, optional<textarea class="field" id="text" rows="5" maxlength="1000"></textarea></label><p class="hint" id="tip"></p></div>
+    <div><p class="hint" style="margin-bottom:16px" id="pub"></p><p class="status bad" id="msg" role="alert"></p><button class="btn" style="margin-top:8px">Send the review</button></div>
+  </form>
+</div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="shops.js"></script>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="reviews.js"></script>
+<script src="orders.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const p=new URLSearchParams(location.search), found=Orders.get(p.get('id')), o=Account.owns(found)?found:undefined, n=+p.get('item'), i=o&&o.items[n];
+if(o){ $('up').href=`order.html?id=${encodeURIComponent(o.id)}`; $('up').textContent=`Order ${o.id}`; }
+if(!Reviews.can(o,n)){
+  $('view').innerHTML=`<h1 class="small">You cannot review this now</h1><p class="lead">${i&&Reviews.of(o,n)?'You have already reviewed it. Each item can be reviewed once.':i?.status==='completed'&&Date.now()>Reviews.until(i)?`Reviews can be written up to ${REVIEW_DAYS} days after an order is finished.`:i&&i.status!=='completed'&&!closed(i)?'You can review it when you have accepted it.':'Only the buyer of a finished order can review it.'}</p><p class="acts"><a class="btn" href="${o?`order.html?id=${encodeURIComponent(o.id)}`:'orders.html'}">Go back</a></p>`;
+} else {
+  const work=i.type==='service', f=$('f');
+  $('h').textContent=work?'How was the work?':'How is it?';
+  $('what').innerHTML=`<img src="${esc(i.img)}" width="96" height="96" alt=""><div><h3>${esc(i.name)}</h3><p>${esc(o.seller)}</p></div>`;
+  $('stars').insertAdjacentHTML('beforeend',STARS.map((t,k)=>`<label><input type="radio" name="stars" value="${k+1}"><span><b>${k+1} ★</b><small>${t}</small></span></label>`).reverse().join(''));
+  $('tip').textContent=work?'For example: was the carpenter on time, and is the work well done?':'For example: is it like the photos, and is it well made?';
+  $('pub').innerHTML=`<span>Everyone can read it. You cannot change it later. The seller can answer once.</span><br><span>Your name is shown as:</span> <b data-typed>${esc(shortName(Account.user.name))}</b>`;
+  f.addEventListener('input',()=>{
+    $('msg').textContent=''; const low=+f.elements.stars.value; $('help').hidden=!(low&&low<3&&Orders.reasons(i).length);
+    if(!$('help').hidden) $('help').innerHTML=`A review does not get your money back. <a href="problem.html?id=${encodeURIComponent(o.id)}&item=${n}" style="display:flex;align-items:center;min-height:44px;font-weight:600">Report a problem</a>`;
+  });
+  f.addEventListener('submit',e=>{
+    e.preventDefault();
+    const stars=+f.elements.stars.value, text=$('text').value.trim();
+    if(!stars){ $('msg').textContent='Choose a rating first.'; f.querySelector('[name=stars]').focus(); return; }
+    if(notPublic(text)){ $('msg').textContent=notPublic(text); $('text').focus(); return; }
+    if(!Reviews.write(o,n,stars,text)){ location.reload(); return; }
+    location.replace(`order.html?id=${encodeURIComponent(o.id)}&reviewed=1`);
+  });
+}
+}
+</script>
+</body>
+</html>

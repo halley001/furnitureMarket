@@ -763,11 +763,12 @@ CREATE INDEX ON notification (user_id, created_at DESC);
 
 -- ---------- Administration and plumbing ----------
 
--- A listing or a conversation that a user reported.
+-- A listing, a conversation or a review that a user reported.
 CREATE TABLE report (
   id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   listing_id  uuid REFERENCES listing,
   conversation_id uuid REFERENCES conversation,
+  review_id   uuid REFERENCES review,
   reporter_id uuid NOT NULL REFERENCES app_user,
   reason      text NOT NULL,
   status      text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'upheld', 'dismissed')),
@@ -776,7 +777,8 @@ CREATE TABLE report (
   updated_at  timestamptz NOT NULL DEFAULT now(),
   UNIQUE (listing_id, reporter_id),
   UNIQUE (conversation_id, reporter_id),
-  CHECK (num_nonnulls(listing_id, conversation_id) = 1)
+  UNIQUE (review_id, reporter_id),
+  CHECK (num_nonnulls(listing_id, conversation_id, review_id) = 1)
 );
 CREATE INDEX ON report (reporter_id);
 CREATE INDEX ON report (handled_by);

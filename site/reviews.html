@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Reviews | Furniture Market</title>
+<meta name="description" content="Read what buyers say, and answer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:860px;padding-block:24px 64px}
+.page h1 small{display:block;font:400 17px/1.5 var(--font);color:var(--grey);margin-top:4px}
+#sum{margin-top:22px}
+.review:target{background:var(--blue-pale);padding-inline:14px}
+.review .do{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center;margin-top:8px}
+.review .on{font-weight:600}
+#askf{display:grid;gap:14px;margin-top:14px}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="seller.html">Your work</a>
+  <a class="signin" href="listings.html">Listings</a>
+  <a class="signin" href="messages.html?as=seller">Messages</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="page">
+  <h1 class="small" tabindex="-1">Reviews<small id="who" data-typed></small></h1>
+  <p class="status" id="say" role="status"></p>
+  <div id="sum"></div>
+  <div id="view"></div>
+  <p class="note">Sample reviews, kept in this browser. <button class="link" type="button" id="reset">Put the samples back</button></p>
+</div></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><form id="askf" novalidate></form></dialog>
+</main>
+<script src="shops.js"></script>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="reviews.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="listings.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+let run=null;
+function draw(){
+  const all=Reviews.toShop(seller), t=tally(Listings.list.filter(l=>l.seller===seller).map(l=>l.id),all);
+  $('sum').innerHTML=t?ratingBox(t):'';
+  const row=r=>reviewHtml(r,`<div class="do">${r.reply?'':`<button class="btn quiet" type="button" data-act="answer" data-id="${r.id}">Answer</button>`}${r.reported?'<p class="hint">You reported this. Support is looking at it.</p>':`<button class="link" type="button" data-act="report" data-id="${r.id}">Report this review</button>`}</div>`).replace('<p>',()=>`<p class="on">${esc(r.name)}</p><p>`);
+  const part=(title,list)=>list.length?`<section class="group"><h2>${title}</h2>${list.map(row).join('')}</section>`:'';
+  $('view').innerHTML=all.length?part('Not answered yet',all.filter(r=>!r.reply))+part('Answered',all.filter(r=>r.reply)):'<section class="group"><h2>No reviews yet</h2><p>Buyers can review an item when the order is finished.</p></section>';
+}
+const done=t=>{ draw(); $('say').textContent=t; document.querySelector('h1').focus({preventScroll:true}); scrollTo(0,0); };
+function ask(h,html,yes,fn){ $('askh').textContent=h; $('askf').innerHTML=`${html}<p class="bad" id="err" role="alert"></p><div class="acts" style="margin-top:0"><button class="btn">${yes}</button><button class="btn quiet" type="button" id="no">Go back</button></div>`; run=fn; $('no').onclick=()=>$('ask').close(); $('ask').showModal(); }
+$('askf').onsubmit=e=>{ e.preventDefault(); const r=run(); if(r.error){ $('err').textContent=r.error; return; } $('ask').close(); done(r); };
+$('view').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const r=Reviews.list.find(x=>x.id===b.dataset.id);
+  if(b.dataset.act==='answer') ask('Your answer',`<div>${starsHtml(r.stars)}${r.text?said(r):''}</div><label for="text">Answer<textarea class="field" id="text" rows="4" maxlength="${MAX_REVIEW}"></textarea></label><p class="hint">Everyone can read it. You can answer once, and cannot change it later. Do not write private things about the buyer.</p>`,'Send the answer',()=>{
+    const t=$('text').value.trim(); if(!t) return {error:'Write an answer.'}; if(notPublic(t)) return {error:notPublic(t)};
+    return Reviews.answer(r,t)?'Your answer is on the site.':'This review already has an answer.'; });
+  else ask('Report this review?',`<p>A low rating alone is no reason to remove a review. Support looks at it, and it stays on the site until they decide.</p><fieldset class="choice"><legend>What is wrong with it?</legend>${['It insults or threatens someone','It shows private details','It is not about this order','Another reason'].map(t=>`<label><input type="radio" name="why" value="${t}"><span>${t}</span></label>`).join('')}</fieldset>`,'Send to support',()=>{
+    const w=$('askf').elements.why.value; if(!w) return {error:'Choose one.'}; Reviews.report(r,w); return 'Thank you. Support will look at it and email you.'; });
+});
+$('reset').onclick=()=>{ Reviews.reset(); done('The sample reviews are back to the start.'); };
+$('who').textContent=seller; draw();
+if(/^#R-\d+$/.test(location.hash)) { const h=location.hash; location.hash=''; location.hash=h; }
+}
+</script>
+</body>
+</html>

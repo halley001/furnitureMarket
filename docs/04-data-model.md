@@ -117,7 +117,7 @@ The quote tables are used from phase 2. They are in the schema now so that addin
 |---|---|
 | `conversation`, `message` | Messages about a listing, order or request. `ready_key` names a ready-made message, shown in each reader's language |
 | `notification` | Notices shown in the account and sent by email |
-| `report` | Listings and conversations reported by users |
+| `report` | Listings, conversations and reviews reported by users |
 | `audit_log` | Staff actions (append-only) |
 | `setting` | Configurable numbers from the business rules |
 | `idempotency_key` | Answers to repeated requests |
@@ -159,7 +159,7 @@ These depend on the time, on settings or on several modules. Each needs its own 
 | Release after acceptance or 3 days; delivery charge last (BR-06, BR-07) | Ordering |
 | Booking falls within working hours, outside time off and inside the service area | Scheduling |
 | Checkout total equals the sum of its items; one buyer and currency throughout | Ordering |
-| Claim and review periods, and that the buyer is the author (BR-15, BR-20) | Claims, Reviews |
+| Claim and review periods, and that the buyer is the author (BR-15, BR-20); no contact details or later changes in a review (BR-23) | Claims, Reviews |
 | The address stays hidden until an item is paid (NFR-08) | Ordering, Quotes |
 
 ## 8. Requirements covered

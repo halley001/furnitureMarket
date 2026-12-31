@@ -27,7 +27,7 @@
 <div class="tape" aria-hidden="true"></div>
 <div class="wrap"><div class="page">
   <h1 class="small">Your work<small id="who"></small></h1>
-  <p><a class="ask" href="shop-settings.html">Shop settings</a></p>
+  <p style="display:flex;flex-wrap:wrap;gap:0 28px"><a class="ask" href="reviews.html">Reviews<span class="tag act" id="stars" hidden></span></a><a class="ask" href="shop-settings.html">Shop settings</a></p>
   <div id="note"></div>
   <div id="view"></div>
   <div class="try"><fieldset class="choice"><legend>Design preview: which seller are you?</legend>
@@ -44,12 +44,14 @@
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="orders.js"></script>
 <script src="seller.js"></script>
 <script src="chats.js"></script>
 <script>
 {
 $('who').textContent=seller;
+$('stars').textContent=`${Reviews.waiting(seller)} to answer`; $('stars').hidden=!Reviews.waiting(seller);
 const news=Chats.count('seller',seller);
 $('note').innerHTML=shopNote(seller)+(news?`<p class="cash" style="margin-top:18px"><a href="messages.html?as=seller" style="display:flex;align-items:center;min-height:44px;font-weight:600">${news===1?'You have 1 unread conversation':`You have ${news} unread conversations`}</a></p>`:'');
 if(Account.user?.shop?.name) document.querySelector('.choice').insertAdjacentHTML('beforeend',`<label><input type="radio" name="who" value="${esc(Account.user.shop.name)}"><span>${esc(Account.user.shop.name)}<small>Your own shop</small></span></label>`);

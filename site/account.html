@@ -54,6 +54,7 @@
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="orders.js"></script>
 <script src="chats.js"></script>
 <script>
@@ -75,7 +76,7 @@ function draw(){
     ${row('Password','',btn('password','Change','password'))}</ul></section>
   <section><h2>Your addresses</h2>${u.addresses.length?`<ul class="rows">${u.addresses.map((a,n)=>row(`${esc(a.street)}, ${esc(a.town)}`,[n?'':'Used first',a.label,a.notes].filter(Boolean).map(esc).join('. '),btn('address','Change',a.street,n)+btn('drop','Remove',a.street,n))).join('')}</ul>`:'<p>None saved. Add one to fill in checkout faster.</p>'}
     <p class="acts"><button class="btn quiet" type="button" data-act="address" data-n="${u.addresses.length}">Add an address</button></p></section>
-  <section><h2>Your data</h2><ul class="rows">${row('Download a copy','Your details, addresses, orders and messages in one file',btn('download','Download','your data'))}${row('Delete your account','',btn('delete','Delete','your account'))}</ul></section>
+  <section><h2>Your data</h2><ul class="rows">${row('Download a copy','Your details, addresses, orders, messages and reviews in one file',btn('download','Download','your data'))}${row('Delete your account','',btn('delete','Delete','your account'))}</ul></section>
   <p class="acts" style="margin-top:36px"><button class="btn" type="button" data-act="out">Sign out</button></p>
   <p class="note">Sample account, kept in this browser. Nothing is sent anywhere.</p>`;
 }
@@ -93,14 +94,14 @@ const acts={
   address:n=>{ const a=u.addresses[n]||{}; ask(u.addresses[n]?'Change this address':'Add an address',text('st','Quarter and landmark',a.street,'autocomplete="street-address" maxlength="200" required')+text('tn','Town or area',a.town,'list="towns" autocomplete="address-level2" maxlength="100" required')+text('lb','Name, optional',a.label,'placeholder="Home, work" maxlength="40"')+text('nt','Getting in, optional',a.notes,'placeholder="Floor, lift, parking" maxlength="200"'),'Save',()=>{ if(!v('st')||!v('tn')) return {error:'Enter the quarter and the town.'}; u.addresses[n]={street:v('st'),town:v('tn'),label:v('lb'),notes:v('nt')}; return 'Your address is saved.'; }); },
   drop:n=>ask('Remove this address?',`<p>${esc(u.addresses[n].street)}, ${esc(u.addresses[n].town)}. Orders already placed keep it.</p>`,'Remove',()=>{ u.addresses.splice(n,1); return 'The address is removed.'; },true),
   download(){
-    const {cart,...mine}=u, file=new Blob([JSON.stringify({account:mine,orders:Orders.list.filter(o=>Account.owns(o)),messages:Chats.of('buyer'),shop:u.shop?.name?Shops.of(u.shop.name):undefined},null,2)],{type:'application/json'}), a=document.createElement('a');
+    const {cart,...mine}=u, file=new Blob([JSON.stringify({account:mine,orders:Orders.list.filter(o=>Account.owns(o)),messages:Chats.of('buyer'),reviews:Reviews.list.filter(r=>r.by===u.id),shop:u.shop?.name?Shops.of(u.shop.name):undefined},null,2)],{type:'application/json'}), a=document.createElement('a');
     a.href=URL.createObjectURL(file); a.download='furniture-market-my-data.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); $('say').textContent='Your file is ready.';
   },
   delete(){
     const n=open().length;
     if(n) return ask('You cannot delete it yet',`<p>You have ${n} unfinished ${n===1?'order':'orders'}. Finish or cancel ${n===1?'it':'them'} first, so that no payment is left open.</p>`,'See your orders',()=>{ location.href='orders.html'; });
     if(u.shop?.sent&&u.shop.status!=='rejected') return ask('Close your shop first','<p>You have a seller account. Ask support to close it, so that buyers and payments are settled first.</p>','OK',()=>{});
-    ask('Delete your account?',`<p>Your name, email, phone and addresses are erased. We keep records of payments for as long as the law says. You cannot undo this.</p>${passwordField('pw','Your password','current')}`,'Delete my account',()=>{ Chats.forget(u.id); Account.remove(); location.replace('index.html'); },true);
+    ask('Delete your account?',`<p>Your name, email, phone and addresses are erased. Your reviews stay, without your name. We keep records of payments for as long as the law says. You cannot undo this.</p>${passwordField('pw','Your password','current')}`,'Delete my account',()=>{ Chats.forget(u.id); Reviews.forget(u.id); Account.remove(); location.replace('index.html'); },true);
   },
   out(){ Account.signOut(); location.href='index.html'; }
 };

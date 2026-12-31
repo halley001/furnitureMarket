@@ -47,6 +47,7 @@ dialog .acts{margin-top:4px}
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="orders.js"></script>
 <script src="seller.js"></script>
 <script src="chats.js"></script>
@@ -121,6 +122,7 @@ function draw(msg){
     `<p class="cash" style="margin-top:16px">${pay()}</p>
     <section class="block"><h2>${work?'Where and what':'Buyer'}</h2><dl class="facts"><dt>Name</dt><dd>${esc(o.buyer)}</dd>${work||o.address?`<dt>Address</dt><dd>${esc(i.address||o.address)}</dd>`:''}${work?'':`<dt>${o.hand==='delivery'?'Delivery':'Collection'}</dt><dd>${o.hand==='delivery'?o.fee?`You deliver, ${money(o.fee)} paid`:'You deliver, free':'The buyer collects'}</dd>`}${i.notes?`<dt>Notes</dt><dd>${esc(i.notes)}</dd>`:''}<dt>Order</dt><dd>${esc(o.id)}</dd></dl><p><a class="ask" href="${chatLink(talk.id?`id=${esc(talk.id)}`:`order=${esc(o.id)}`,'seller')}">Message the buyer${Chats.fresh(talk,'seller')?`<span class="tag act">${newText(Chats.fresh(talk,'seller'))}</span>`:''}</a></p>${others.length?`<p>Also in this order: ${others.join(', ')}</p>`:''}</section>
     ${i.why&&closed(i)?`<p class="why">${esc(i.why.replace('You cancelled this.','The buyer cancelled this.').replace('The seller cancelled','You cancelled').replace('The seller did not','You did not'))}</p>`:''}
+    ${Reviews.of(o,n)?`<section class="block"><h2>Review</h2>${reviewHtml(Reviews.of(o,n))}<p><a class="ask" href="reviews.html#${Reviews.of(o,n).id}">${Reviews.of(o,n).reply?'See all your reviews':'Answer this review'}</a></p></section>`:''}
     <section class="block"><h2>History</h2><ol class="track">${steps(o,i).map(([x,d,k])=>`<li class="${k}"><b>${x.replace('Confirmed by the seller',i.hist.confirmed?'You confirmed':'You confirm').replace('Seller paid','You are paid')}</b>${d?`<span>${d.replace(', or you get all your money back',', or the buyer is refunded')}</span>`:''}</li>`).join('')}</ol></section>
     ${i.status==='confirmed'&&work&&!a.main.length?'<p class="why">You can start the job here from one hour before.</p>':''}
     ${a.last?`<p class="last"><button class="link" type="button" data-act="${a.last}">${acts[a.last]().b}</button></p>`:''}

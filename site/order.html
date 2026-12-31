@@ -44,6 +44,7 @@
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="orders.js"></script>
 <script src="chats.js"></script>
 <script>
@@ -76,12 +77,13 @@ function draw(msg){
       const can=Orders.cancelTerms(o,i), probs=Orders.reasons(i).length, acts=[
         i.status==='fulfilled'?`<button class="btn" data-act="accept" data-n="${n}">Accept ${i.type==='service'?'the work':'it'}</button>`:'',
         probs?`<a class="btn quiet" href="problem.html?id=${esc(o.id)}&item=${n}">Report a problem</a>`:'',
+        Reviews.can(o,n)?`<a class="btn" href="review.html?id=${esc(o.id)}&item=${n}">Write a review</a>`:'',
         can?`<button class="btn quiet" data-act="cancel" data-n="${n}">Cancel ${i.type==='service'?'the booking':'this item'}</button>`:''].join('');
       return `<section class="item"><div class="line"><img src="${esc(i.img)}" width="96" height="96" alt=""><div><h2 style="font-size:21px;margin:0">${esc(i.name)}${i.qty>1?` × ${i.qty}`:''}</h2><p>${esc(lineText(i))}</p>${tag(o,i)}</div><b>${money(cost(i))}</b></div>
         ${isLate(i)?`<p class="late">${i.type==='service'?'The booked time has passed and the work is not marked done.':`This is late. It was due on ${day(i.due)}.`}</p>`:''}
         <ol class="track">${steps(o,i).map(([t,d,c])=>`<li class="${c}"><b>${t}</b>${d?`<span>${d}</span>`:''}</li>`).join('')}</ol>
         ${i.type==='product'&&i.status==='in_progress'?`<p class="cash" style="margin-bottom:10px">Your ${o.hand==='delivery'?'delivery':'collection'} code is <b>${code(o)}</b>. Give it to the seller only when you have the item.</p>`:''}${i.proof?`<p style="margin-bottom:10px">${{code:'Received with your code.',photo:'The seller added a photo of the delivery.',photos:`The carpenter added ${i.proof.photos} ${i.proof.photos===1?'photo':'photos'} of the finished work.`}[i.proof.kind]}${i.proof.note?` “${esc(i.proof.note)}”`:''}</p>`:''}
-        <p class="cash">${moneyLine(i)}</p>${claimBox(i,n)}${acts?`<div class="acts">${acts}</div>`:''}${why(i)?`<p class="why">${why(i)}</p>`:''}</section>`;
+        <p class="cash">${moneyLine(i)}</p>${claimBox(i,n)}${acts?`<div class="acts">${acts}</div>`:''}${why(i)?`<p class="why">${why(i)}</p>`:''}${Reviews.of(o,n)?`<h3 style="margin-top:24px">Your review</h3>${reviewHtml(Reviews.of(o,n))}`:''}</section>`;
     }).join('')+
     `</div><aside class="sum" aria-label="Order summary"><h2>Summary</h2>${totals([{seller:o.seller,items:o.items,hand:o.hand,fee:o.fee,total:o.items.reduce((n,i)=>n+cost(i),0)+o.fee}],o.items.reduce((n,i)=>n+cost(i),0)+o.fee,'Total paid')}
     ${back?`<p><b>Refunded: ${money(back)}</b></p>`:''}<p>Ordered on ${day(o.placed)}.</p>${o.address?`<p>Delivery to ${esc(o.address)}.</p>`:''}${o.at&&o.items.some(i=>i.type==='product'&&!closed(i))?`<p>Collect it here: <b data-typed>${esc(o.at)}</b></p><p>Open:</p>${hoursList(o.seller)}`:''}</aside></div>`;
@@ -103,8 +105,8 @@ const asks={
 };
 if(!o) $('view').innerHTML='<div class="empty"><h1 class="small">We cannot find this order</h1><p class="acts"><a class="btn" href="orders.html">See your orders</a></p></div>';
 else {
-  draw(new URLSearchParams(location.search).has('sent')?`Your report is sent, and the seller has been told.${o.items.some(i=>i.status==='disputed'&&!i.claim.paidOut)?' The money is on hold.':''}`:'');
-  if(location.search.includes('sent')) history.replaceState(null,'',`?id=${encodeURIComponent(o.id)}`);
+  draw(new URLSearchParams(location.search).has('reviewed')?'Thank you. Your review is on the site, and the seller has been told.':new URLSearchParams(location.search).has('sent')?`Your report is sent, and the seller has been told.${o.items.some(i=>i.status==='disputed'&&!i.claim.paidOut)?' The money is on hold.':''}`:'');
+  if(/sent|reviewed/.test(location.search)) history.replaceState(null,'',`?id=${encodeURIComponent(o.id)}`);
   $('view').addEventListener('click',e=>{
     const b=e.target.closest('[data-act]'); if(!b) return;
     act=asks[b.dataset.act](o.items[+b.dataset.n]);

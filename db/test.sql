@@ -209,6 +209,10 @@ SELECT pg_temp.refuse('second conversation about the same listing', '23505',
   $$INSERT INTO conversation (buyer_id, seller_id, listing_id) VALUES ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000011')$$);
 SELECT pg_temp.refuse('empty message', '23514',
   $$INSERT INTO message (conversation_id, sender_id) VALUES ('00000000-0000-0000-0000-000000000121', '00000000-0000-0000-0000-0000000000b1')$$);
+INSERT INTO report (review_id, reporter_id, reason) SELECT id, '00000000-0000-0000-0000-0000000000b1', 'insult' FROM review LIMIT 1;
+SELECT pg_temp.refuse('second report of one review', '23505',
+  $$INSERT INTO report (review_id, reporter_id, reason) SELECT id, '00000000-0000-0000-0000-0000000000b1', 'insult' FROM review LIMIT 1$$);
+SELECT pg_temp.refuse('reply without its time', '23514', $$UPDATE review SET reply = 'Thank you'$$);
 SELECT pg_temp.refuse('report about nothing', '23514',
   $$INSERT INTO report (reporter_id, reason) VALUES ('00000000-0000-0000-0000-0000000000b1', 'spam')$$);
 

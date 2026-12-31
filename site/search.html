@@ -117,6 +117,7 @@ select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
 <script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
+<script src="reviews.js"></script>
 <script src="listings.js"></script>
 <script>
 {
@@ -168,12 +169,12 @@ function search(s){
     const rank=score(l,s.q); if(!rank) continue;
     const far=!!p&&!reaches(l,p);
     if(s.near&&far) continue;
-    if(s.stars&&!(l.rating&&l.rating[0]>=+s.stars)) continue;
+    if(s.stars&&!(ratingOf(l)?.avg>=+s.stars)) continue;
     if(s.kind.length&&!s.kind.includes(d.kind)||s.cond.length&&d.kind==='pre_owned'&&!s.cond.includes(d.condition)||s.mat.length&&!s.mat.some(m=>d.materials.includes(m))) continue;
     const vs=(d.versions||[d]).filter(v=>(d.type==='service'||canBuy(d,v))&&(!s.min||v.price>=s.min)&&(!s.max||v.price<=s.max)&&['w','d','h'].every(k=>!s[k]||v[k]<=s[k]));
     if(vs.length) out.push({l,d,far,rank,vs:vs.sort((a,b)=>a.price-b.price)});
   }
-  const by={low:(a,b)=>a.vs[0].price-b.vs[0].price,high:(a,b)=>b.vs[0].price-a.vs[0].price,rated:(a,b)=>(b.l.rating?.[0]||0)-(a.l.rating?.[0]||0)};
+  const by={low:(a,b)=>a.vs[0].price-b.vs[0].price,high:(a,b)=>b.vs[0].price-a.vs[0].price,rated:(a,b)=>(ratingOf(b.l)?.avg||0)-(ratingOf(a.l)?.avg||0)};
   return out.sort((a,b)=>a.far-b.far||(by[s.sort]?.(a,b)||0)||b.rank-a.rank);
 }
 
