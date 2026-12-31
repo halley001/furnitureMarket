@@ -454,6 +454,7 @@ Taken from the carpenter's workshop: chalk-line blue, tape-measure yellow and pl
 - Text and background pairs meet the 4.5 to 1 contrast of WCAG 2.1 AA (NFR-09).
 - Listing photos are shown whole on pale blue, never cropped, so buyers see the full piece.
 - The tape measure is the only ornament. Use it once per page.
+- The site icon ([`site/favicon.svg`](../site/favicon.svg)) is a white chair on the main blue, with the tape measure as its seat. The marks on the tape are left out below 48 px, where they would blur.
 
 ### Page designs
 
@@ -510,6 +511,7 @@ Choices made in these pages that the requirements do not settle yet:
 - Emails use the language the user chose last.
 - Where a text needs a minimum length, a Chinese character counts as two letters.
 - The drafts look up each English text in a list. The real site should give each text a key and each language its own web address, so that search engines find all three.
+- The published drafts count visits and loading speed with Vercel ([`site/visits.js`](../site/visits.js)). Only the page address and the listing number are sent, never order numbers or search words. The real site should name this in its privacy notice.
 - VAT is shown only for sellers who must charge it.
 - Browsing and the cart need no account. Checkout, orders and the seller pages do.
 - Passwords need at least 10 characters and no special mix, and are checked against known leaked passwords. The confirmation link works for 24 hours, and the reset link for 1 hour. Both work once.
