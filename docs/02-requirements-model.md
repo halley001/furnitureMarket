@@ -24,7 +24,7 @@ Builds on the [system description](01-system-description.md) and uses its glossa
 | FR-10 | A seller can create, edit, pause and archive a listing with category, description, photos and price | M | 1 |
 | FR-11 | A product listing records type (ready stock, made to order, pre-owned), dimensions, weight, materials and assembly needs | M | 1 |
 | FR-12 | A product can have variants, each with its own price and stock; made-to-order variants have a lead time instead of stock | M | 1 |
-| FR-13 | A service listing is fixed price or by quote, with duration, area served and what is included | M | 1 |
+| FR-13 | A service listing is fixed price (or by quote, from phase 2), with duration, area served and what is included | M | 1 |
 | FR-14 | A seller can set working hours and time off for each crew | M | 1 |
 | FR-15 | A seller can attach their own fixed-price services to their products as add-ons | S | 2 |
 | FR-16 | An administrator can manage categories and their attributes | M | 1 |
@@ -76,7 +76,7 @@ Builds on the [system description](01-system-description.md) and uses its glossa
 
 | ID | Requirement | Pri | Phase |
 |---|---|---|---|
-| FR-60 | Payments are taken through a payment provider; card data never reaches the system | M | 1 |
+| FR-60 | Payments are taken through a payment provider, by MTN Mobile Money, Orange Money or card; card data and mobile money PINs never reach the system | M | 1 |
 | FR-61 | Buyer money is held until release and then credited to the seller less commission | M | 1 |
 | FR-62 | Sellers are paid out on a schedule and can see balance, fees and statements | M | 1 |
 | FR-63 | Full and partial refunds can be made per order item | M | 1 |
@@ -93,6 +93,7 @@ Builds on the [system description](01-system-description.md) and uses its glossa
 | FR-73 | A buyer can open a dispute; both sides submit evidence and a support agent decides | M | 1 |
 | FR-74 | Users are notified by email of events that need action or change an order | M | 1 |
 | FR-75 | Staff actions on users, listings and money are recorded in an audit log | M | 1 |
+| FR-76 | A buyer or seller can report a conversation to support | M | 1 |
 
 ## 2. Business rules
 
@@ -102,17 +103,17 @@ Numeric values are proposed defaults and should be configurable.
 |---|---|
 | BR-01 | Only an approved seller's listings are visible or purchasable. Suspension hides listings and pauses payouts; existing orders continue under support supervision |
 | BR-02 | Stock and slots are held for 15 minutes at cart checkout. Quote stages are not subject to this limit; see BR-14 |
-| BR-03 | A seller must confirm a product order within 2 working days, or it is cancelled and refunded in full. Fixed-price bookings are confirmed automatically because the slot was published as free |
+| BR-03 | A seller must confirm a product order within 2 working days, or it is cancelled and refunded in full. Fixed-price bookings and quote stages are confirmed automatically, because the seller already published the slot or agreed the quote. A delivery charge is confirmed with the first product it covers |
 | BR-04 | A crew cannot have two overlapping bookings |
 | BR-05 | Prices, commission rate, tax and terms are copied to the order at purchase; later changes never affect it |
 | BR-06 | Money is released per order item, when the buyer accepts it or 3 days after fulfilment, whichever is first. An open return or dispute stops the clock |
-| BR-07 | The delivery charge is its own order item, released once all products it covers are fulfilled and past inspection |
-| BR-08 | Commission applies to products, services and quote stages, not to delivery charges or tax |
-| BR-09 | A buyer may cancel free of charge until a ready-stock item is dispatched, or until 24 hours before a booking. Later booking cancellations cost 50% of the price, which is released to the seller less commission |
+| BR-07 | The delivery charge is its own order item, one per order. It covers every product in that order, and is released once all of them that were not cancelled are fulfilled and past inspection. If all of them are cancelled, it is refunded |
+| BR-08 | Commission applies to products, services and quote stages, not to delivery charges or tax. On a partial refund, commission is reduced in the same proportion |
+| BR-09 | A buyer may cancel free of charge until a ready-stock or pre-owned item is dispatched, until work starts on a quote stage, or until 24 hours before a booking. Later booking cancellations cost 50% of the price, which is released to the seller less commission |
 | BR-10 | Made-to-order items cannot be cancelled free of charge once production starts, or returned unless faulty or not as described |
-| BR-11 | Other products can be returned within 14 days of delivery. The buyer pays return transport unless the item is faulty or not as described. **Statutory rights in the launch country override BR-09 to BR-11** |
+| BR-11 | Other products can be returned within 15 days of delivery. The buyer pays return transport unless the item is faulty or not as described. **Cameroon's consumer law overrides BR-09 to BR-11**; 15 days follows the right to withdraw reported for its e-commerce law (2010/021), which a lawyer must confirm |
 | BR-12 | If the seller cancels, or does not turn up, the buyer is refunded in full including delivery |
-| BR-13 | A quote request goes to at most 5 sellers. A quote is valid for 14 days unless it says otherwise. Accepting one closes the request and the other quotes |
+| BR-13 | A quote request goes to at most 5 sellers. A quote is valid for 14 days unless it says otherwise. Accepting one closes the request and the other quotes. An expired quote is renewed by sending a new one; a seller has at most one open quote per request. A change quote (FR-44) belongs to the existing order and does not reopen the request |
 | BR-14 | A quote has 1 to 5 stages. Each is paid before its work starts and released separately. If a stage is unpaid 14 days after it falls due, the seller may cancel the remaining stages |
 | BR-15 | Only the buyer of a completed item can review it, once, within 60 days |
 | BR-16 | An add-on is cancelled and refunded if its product is cancelled. Its slot must be after the expected delivery date, and is moved free of charge if delivery is late |
@@ -120,6 +121,7 @@ Numeric values are proposed defaults and should be configurable.
 | BR-18 | A seller cannot buy from or review themselves |
 | BR-19 | A seller has 3 days to answer a return or dispute; without an answer a support agent decides on the evidence available |
 | BR-20 | An item that is faulty, or not as described or agreed, can be disputed up to 30 days after fulfilment, even if the money has been released |
+| BR-21 | Phone numbers, email addresses and links in messages are hidden until the buyer has paid for an order with that seller. Only the hidden form is stored |
 
 ## 3. Quality requirements
 
@@ -134,11 +136,13 @@ Targets are proposals based on the size assumed in Q8.
 | NFR-05 | Correctness | Every money movement is recorded once and balances; a repeated request or webhook never charges, refunds or pays twice |
 | NFR-06 | Recovery | At most 5 minutes of data lost and 4 hours of downtime after a database failure; restore tested quarterly |
 | NFR-07 | Security | OWASP ASVS level 2; second factor for staff and for changing payout details |
-| NFR-08 | Privacy | Personal data is encrypted in transit and at rest; a buyer's full address is shown to a seller only once an order exists |
+| NFR-08 | Privacy | Personal data is encrypted in transit and at rest; a buyer's full address is shown to a seller only once an item of the order has been paid |
 | NFR-09 | Accessibility | WCAG 2.1 AA for buyer and seller pages |
 | NFR-10 | Usability | A first-time seller can publish a simple product in under 10 minutes on a phone |
 | NFR-11 | Scale | Ten times the assumed volume without redesign |
 | NFR-12 | Operability | Failed payments, payouts, background jobs and reconciliation differences raise an alert |
+| NFR-13 | Local use | Prices in whole CFA francs, dates and times in Cameroon time (UTC+1), phone numbers with +237, and addresses given as quarter, landmark and town, without a postcode |
+| NFR-14 | Languages | Every page and email is available in English, French and Simplified Chinese. The first visit follows the browser's language, and the user can change it on every page |
 
 ## 4. Use case model
 
@@ -223,6 +227,8 @@ The use cases with the most risk are detailed below. UC-01, UC-06, UC-08, UC-10 
 
 ### UC-04 Commission quoted work
 
+*Phase 2.*
+
 - **Actors:** buyer, seller. **Outcome:** staged order agreed; first stage paid.
 
 1. Buyer describes the job and selects up to five sellers.
@@ -234,8 +240,8 @@ The use cases with the most risk are detailed below. UC-01, UC-06, UC-08, UC-10 
 
 | At | Alternative | Result |
 |---|---|---|
-| 3 | No seller responds within 5 days | Buyer is told and offered other sellers |
-| 4 | Quote has expired | Buyer can ask the seller to renew it |
+| 3 | No seller responds within 5 days | Buyer is told and may replace the sellers who have not answered, within the limit of 5 |
+| 4 | Quote has expired | Buyer can ask the seller to send a new one |
 | 6 | The job changes | Seller sends a change quote on the same order (FR-44) |
 | 6 | A stage is unpaid 14 days after it falls due | Seller may cancel the remaining stages; paid stages stand |
 
@@ -277,7 +283,7 @@ If only part of the order is delivered, only those items move forward. If delive
 
 ## 5. Conceptual model
 
-Business concepts only; the full data model is in the [design model](03-design-model.md#4-data-model).
+Business concepts only; every table is in the [data model](04-data-model.md).
 
 ```mermaid
 classDiagram
@@ -307,13 +313,14 @@ classDiagram
   Product "*" --> "*" Service : add-on
   Seller "1" --> "*" Crew
   Buyer "1" --> "*" QuoteRequest : sends
+  QuoteRequest "*" --> "1..5" Seller : sent to
   QuoteRequest "1" --> "*" Quote : receives
   Seller "1" --> "*" Quote : writes
   Quote "1" *-- "1..5" Stage
   Buyer "1" --> "*" Order : places
   Seller "1" --> "*" Order : fulfils
   Order "1" *-- "1..*" OrderItem
-  OrderItem "0..1" --> "0..1" Booking : scheduled as
+  OrderItem "0..1" --> "*" Booking : scheduled as
   Crew "1" --> "*" Booking
   Delivery "*" --> "1..*" OrderItem : carries
   OrderItem "1" --> "0..1" Review
@@ -364,6 +371,7 @@ Colours show the money: yellow = held, red = disputed (frozen, or recovered from
 
 - Money is **held** from `paid` until `completed`, when it is released.
 - Cancelling a paid item always triggers a refund, less any cancellation charge, which is released to the seller (BR-09).
+- The hold applies to cart checkouts only. If a checkout for a quote stage expires, the stage stays in `awaiting_payment` and the buyer can open a new checkout until the limit in BR-14.
 - If a hold expires but payment had already succeeded, the item moves to `paid`, or is cancelled and refunded if it is no longer available.
 - `disputed` covers both returns and disputes. Partial refunds do not have their own state; they are recorded against the item.
 - The status shown for an order is worked out from its items, for example "partly delivered".

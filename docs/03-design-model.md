@@ -93,7 +93,9 @@ Solid arrows are direct calls and must not form a cycle. Dotted arrows are event
 
 ## 4. Data model
 
-Conventions: UUID keys; UTC timestamps; money as a whole number of minor units plus a currency code (currency columns are mostly left out of the diagrams); every table has `created_at`, and `updated_at` unless it is append-only (ledger and history).
+This section shows the main tables. The [data model](04-data-model.md) lists every table and rule, and [`db/schema.sql`](../db/schema.sql) is the PostgreSQL version. If they differ, the schema is right.
+
+Conventions: UUID keys; UTC timestamps; money as a whole number of minor units plus a currency code (the CFA franc has none, so the number is whole francs) (currency columns are mostly left out of the diagrams); every table has `created_at`, and `updated_at` unless it is append-only (ledger and history).
 
 ### Sellers, listings and scheduling
 
@@ -165,6 +167,7 @@ erDiagram
     uuid id PK
     uuid crew_id FK
     uuid order_item_id FK
+    jsonb address_snapshot "where the work is done"
     tstzrange period
     text status "held, confirmed, done, cancelled"
     timestamptz held_until
@@ -184,7 +187,7 @@ erDiagram
   checkout |o--o{ order_item : "pays for"
   order_item |o--o{ order_item : "parent of add-on"
   order_item ||--o{ order_item_event : history
-  order_item ||--o| booking : schedules
+  order_item ||--o{ booking : "scheduled as"
   orders ||--o{ delivery : "shipped in"
   delivery ||--|{ delivery_item : carries
   order_item ||--o{ delivery_item : "part of"
@@ -192,8 +195,9 @@ erDiagram
   claim ||--o{ claim_evidence : has
   order_item ||--o| review : earns
   user ||--o{ quote_request : sends
-  quote_request ||--o{ quote : receives
-  seller ||--o{ quote : writes
+  quote_request ||--|{ quote_recipient : "sent to"
+  seller ||--o{ quote_recipient : invited
+  quote_recipient ||--o{ quote : answers
   quote ||--|{ quote_stage : has
   quote_stage |o--o| order_item : becomes
   orders |o--o{ quote : "created or changed by"
@@ -212,7 +216,7 @@ erDiagram
     uuid buyer_id FK
     uuid seller_id FK
     jsonb address_snapshot
-    text handover "delivery, pickup or on site"
+    text handover "delivery or pickup; null if no products"
   }
   order_item {
     uuid id PK
@@ -243,7 +247,9 @@ erDiagram
   }
 ```
 
-`order_item.checkout_id` sits on the item, not the order. One cart checkout can therefore pay for items in several orders, and a staged order can be paid through several checkouts.
+`order_item.checkout_id` sits on the item, not the order. One cart checkout can therefore pay for items in several orders, and a staged order can be paid through several checkouts. Work can be at a different address from the delivery, so the address of the work is on the booking.
+
+Orders are created before payment, so sellers do not see an order, or the buyer's address, until one of its items is paid.
 
 ### Money
 
@@ -293,13 +299,13 @@ erDiagram
   }
 ```
 
-Supporting tables not drawn: `conversation`, `message`, `notification`, `outbox`, `webhook_event`, `commission_rule`, `audit_log`, `report`, and wish list and coupon tables in phase 2.
+Supporting tables not drawn here, such as messages, media, the outbox and the audit log, are in the [data model](04-data-model.md#6-supporting-tables).
 
 ### Rules enforced by the database
 
 | Rule | How |
 |---|---|
-| Stock not oversold (NFR-04) | `CHECK (stock_reserved BETWEEN 0 AND stock_on_hand)`; reserve with one conditional `UPDATE` |
+| Stock not oversold (NFR-04) | `CHECK (stock_reserved BETWEEN 0 AND coalesce(stock_on_hand, 0))`; reserve with one conditional `UPDATE` |
 | Crew not double-booked (BR-04) | Exclusion constraint (GiST, with the `btree_gist` extension) on `(crew_id WITH =, period WITH &&)` where status is `held` or `confirmed` |
 | Ledger balances (NFR-05) | Deferred constraint trigger: entries of a transaction sum to zero. Entries are never updated or deleted |
 | No duplicate webhook or posting | Unique provider event ID and `source_key` |
@@ -343,7 +349,7 @@ sequenceDiagram
 
 - The provider is called after the database transaction commits, so a slow provider never holds locks.
 - The webhook, not the browser, decides that payment succeeded. The browser may be closed.
-- **Expired holds.** A worker cancels the provider's payment intent first, and cancels the items and frees the hold only once the provider confirms. If the payment had already succeeded, the items go on to `paid`. If another buyer has meanwhile taken an expired slot, the affected item is cancelled and refunded.
+- **Expired holds.** A worker cancels the provider's payment intent first, and cancels the items and frees the hold only once the provider confirms. If the payment had already succeeded, the items go on to `paid`. If another buyer has meanwhile taken an expired slot, the affected item is cancelled and refunded. For a quote stage, only the checkout expires: the item stays in `awaiting_payment` with its `checkout_id` cleared, ready for a new checkout.
 
 ### Quote to staged order
 
@@ -385,7 +391,7 @@ Work on stages can be scheduled with the same bookings as fixed-price services.
 
 ### Worked ledger example
 
-A table for 1,000 plus 80 delivery, with commission at 10% of the table only (BR-08). Tax and provider fees are left out for simplicity.
+Amounts in thousands of FCFA. A table for 1,000 plus 80 delivery, with commission at 10% of the table only (BR-08). Tax and provider fees are left out for simplicity.
 
 | Event | Debit | Credit |
 |---|---|---|
@@ -394,6 +400,7 @@ A table for 1,000 plus 80 delivery, with commission at 10% of the table only (BR
 | Payout | Seller balance 980 | Provider clearing 980 |
 | *Or* full refund before release | Buyer funds held 1,080 | Provider clearing 1,080 |
 | *Or* full refund after release | Seller balance 980; commission income 100 | Provider clearing 1,080 |
+| *Or* 300 of the table refunded after release (BR-08) | Seller balance 270; commission income 30 | Provider clearing 300 |
 
 After payout, 100 remains in provider clearing: the marketplace's commission.
 
@@ -430,6 +437,78 @@ Status changes are named actions rather than edits to a `status` field, so each 
 - A search returns products and services together with a clear type label and a filter to separate them.
 - Seller pages are designed for phones first; many tradespeople will not use a computer.
 
+### Theme
+
+Taken from the carpenter's workshop: chalk-line blue, tape-measure yellow and plain white. Blue is opposite orange on the colour wheel, so it makes wood stand out. The values are defined once, as CSS variables, in [`site/theme.css`](../site/theme.css), which every page uses.
+
+| Part | Value | Use |
+|---|---|---|
+| Blue | `#1d3fae` | Main colour, links, large areas |
+| Deep blue | `#142c7d` | The seller section |
+| Pale blue | `#e6ebfa` | Quiet backgrounds, space around photos |
+| Yellow | `#ffd02e` | Main buttons and the tape measure only, always with dark text |
+| Ink and grey | `#17191f`, `#555b68` | Text |
+| Font | Archivo, wider for headings | Host it with the site at launch |
+| Corners | 4 px | Buttons, photos and fields |
+
+- Text and background pairs meet the 4.5 to 1 contrast of WCAG 2.1 AA (NFR-09).
+- Listing photos are shown whole on pale blue, never cropped, so buyers see the full piece.
+- The tape measure is the only ornament. Use it once per page.
+
+### Page designs
+
+These are working drafts with sample content. They do not call the API yet. Every page is in English, French and Simplified Chinese: [`site/lang.js`](../site/lang.js) holds the language choice, and [`site/lang-fr.js`](../site/lang-fr.js) and [`site/lang-zh.js`](../site/lang-zh.js) hold the texts. The sample cart is kept in the browser by [`site/cart.js`](../site/cart.js), the sample orders by [`site/orders.js`](../site/orders.js), the sample listings by [`site/listings.js`](../site/listings.js), the sample messages by [`site/chats.js`](../site/chats.js), and the sample accounts by [`site/account.js`](../site/account.js), which never stores or checks a password; buyer and seller pages share them. Card fields are left out on purpose: they belong to the payment provider's own form (FR-60). The 10% tax is an example until Q1 and Q7 are answered.
+
+| Page | File | What it settles |
+|---|---|---|
+| Home | [`site/index.html`](../site/index.html) | Search first, then furniture, services, payment protection and selling |
+| Search results | [`site/search.html`](../site/search.html) | Furniture and services in one list, each with a type label (FR-20). Filters for price, size, type, material, condition, rating and place, and sorting (FR-21). With a place set, each result says if the seller delivers or works there and the delivery cost, and those that cannot are listed last (FR-22). The page address holds the search, so it can be shared |
+| Product | [`site/product.html`](../site/product.html) | Size beside the price, delivery cost before the cart, and a scale drawing that checks width, depth and height against the buyer's free space. One page serves every approved product (`?id=`), with its sizes, stock or making time, and cancellation and return terms by type (BR-09 to BR-11). A listing that is not approved, or is paused, is shown as not for sale (BR-01) |
+| Service booking | [`site/service.html`](../site/service.html) | Address first, then day and time, with a summary that stays in view on wide screens. Changing the address clears the chosen time. One page serves every approved service (`?id=`). It refuses an address outside the area served (FR-22), and hides times that overlap another job of the same carpenter |
+| Sign in, sign up, reset | [`site/sign-in.html`](../site/sign-in.html) | Email and password, with a confirmed email before the first sign-in (FR-01). The cart and the page the buyer wanted are kept. Sign-in, sign-up and reset never reveal whether an email has an account |
+| Account | [`site/account.html`](../site/account.html) | Details, addresses, password, download of personal data and deletion (FR-02) |
+| Become a seller | [`site/sell.html`](../site/sell.html) | Four steps: person or business, what buyers see, identity check, payout details (FR-03, UC-07). Papers and bank details are typed into the providers' own forms. Then a status page for waiting, one more paper, approved, not approved and suspended (FR-04) |
+| Messages | [`site/messages.html`](../site/messages.html) | One list for buyers and one for sellers, newest first, with unread messages marked (FR-70) |
+| Conversation | [`site/chat.html`](../site/chat.html) | One conversation per listing or per order, opened from either. Text, photos and ready-made messages that each person reads in their own language. Contact details are hidden before an order (BR-21), and a conversation can be reported (FR-76) |
+| Cart | [`site/cart.html`](../site/cart.html) | Items grouped by seller, each with one delivery or collection choice (FR-30, BR-07) |
+| Checkout | [`site/checkout.html`](../site/checkout.html) | Address and cost per seller first; the 15-minute hold starts only when payment opens (FR-32, FR-34, BR-02). The buyer chooses MTN Mobile Money, Orange Money or card. Covers no delivery to an address, a refused payment and an expired hold |
+| Order confirmation | [`site/confirmation.html`](../site/confirmation.html) | One order per seller (FR-33), and what happens next for furniture and for bookings (BR-03) |
+| Orders | [`site/orders.html`](../site/orders.html) | Orders that need the buyer come first: to accept, late, or with an offer to answer |
+| Order | [`site/order.html`](../site/order.html) | The history of each item and where its money is (FR-55, BR-06). Accepting and cancelling first show exactly what will be paid or refunded (BR-07, BR-09, BR-10) |
+| Report a problem | [`site/problem.html`](../site/problem.html) | Offers only the reasons and outcomes allowed for that item today (BR-11, BR-12, BR-20), then freezes the money (UC-05) |
+| Seller: your work | [`site/seller.html`](../site/seller.html) | One list for orders and bookings, sorted by what needs doing first. Late work is at the top |
+| Seller: one item | [`site/seller-order.html`](../site/seller-order.html) | The next action stays at the bottom of the phone screen. Covers confirming or declining (FR-50, BR-03), sending, proof of delivery by code or photo (FR-52), finishing with photos (FR-54), cancelling (BR-12) and answering a problem (UC-05, BR-19) |
+| Seller: listings | [`site/listings.html`](../site/listings.html) | Grouped by [listing state](02-requirements-model.md#listing): not finished, being checked, for sale, paused. Pause, resume, archive (FR-10) and the reviewer's request for a change (FR-17) |
+| Seller: add or edit a listing | [`site/listing-edit.html`](../site/listing-edit.html) | One short step per screen, saved as the seller types: photos, description, size (furniture only), price, check. Furniture records type, size, weight, material, assembly and versions (FR-11, FR-12); a service records a fixed price, duration, area and what is included (FR-13) |
+
+Choices made in these pages that the requirements do not settle yet:
+
+- When a seller agrees to repair, replace or set a new date, the buyer confirms it is done before the money is released.
+- A refund for a faulty or missing order includes the delivery charge. A return because the buyer changed their mind does not.
+- A job can be started from one hour before its booked time.
+- Changes to a listing that is already for sale go live when the seller saves them, without a new check. Orders already placed keep the old details.
+- Each seller sets three delivery prices: near them, the rest of the South West Region, and the rest of Cameroon. A seller can leave the last one out. The cart shows "From" until the buyer gives a town.
+- Towns are chosen from a list. For a town we do not know, checkout asks the buyer to check the spelling and uses the price for the rest of Cameroon.
+- A refund goes back to the mobile money account or card that paid.
+- What people type in a message is shown as typed, in the language they wrote it in. Only ready-made messages are translated. Automatic translation would need an outside service.
+- Before an order, the seller sees the buyer's first name and one letter of the family name.
+- A phone number inside a photo is not detected. Reports and support handle that case.
+- When an account is deleted, its questions about listings are erased. Messages about orders stay with the payment records, without the name.
+- A seller writes a listing in one language, and it is shown as written. Only the sample listings are translated.
+- Emails use the language the user chose last.
+- Where a text needs a minimum length, a Chinese character counts as two letters.
+- The drafts look up each English text in a list. The real site should give each text a key and each language its own web address, so that search engines find all three.
+- VAT is shown only for sellers who must charge it.
+- Browsing and the cart need no account. Checkout, orders and the seller pages do.
+- Passwords need at least 10 characters and no special mix, and are checked against known leaked passwords. The confirmation link works for 24 hours, and the reset link for 1 hour. Both work once.
+- An account cannot be deleted while it has an unfinished order or an open shop.
+- A new seller can prepare drafts while waiting, but can send them for checking only after approval. A rejected seller gets a reason; applying again is not designed.
+- A buyer can order up to 20 of a made-to-order product at once, because it has no stock to limit it.
+- Search leaves out versions that are sold out. The size and price filters look at each version, and the result shows a version that matches.
+- Each version of a product can have its own size and weight (`variant` in the [data model](04-data-model.md)).
+
+Custom work requests and add-ons, such as assembly with a product, are phase 2 and do not appear on these pages.
+
 ## 8. Security and privacy
 
 | Risk | Measure |
@@ -440,7 +519,7 @@ Status changes are named actions rather than edits to a `status` field, so each 
 | Forged webhooks | Signature check, then deduplication by event ID |
 | Fake sellers | Identity check, manual approval, payout only after inspection window |
 | Fake reviews | Only completed purchases can be reviewed |
-| Deals moved off the platform | Contact details in messages are masked until an order exists; protection terms are explained to buyers |
+| Deals moved off the platform | Contact details in messages are masked until an order is paid (BR-21); protection terms are explained to buyers |
 | Malicious uploads | Type and size limits, images re-encoded, location data removed, served from a separate domain |
 | Staff misuse | Role-based access, second factor, audit log, second approval for large manual refunds |
 | Abuse and scraping | Rate limits by account and address |
@@ -499,6 +578,8 @@ Identity documents stay with the verification provider where possible. On accoun
 |---|---|
 | The provider limits how long money can be held; made-to-order items may exceed it | Confirm the limit before choosing a provider; split long orders into deposit and balance stages |
 | Holding money or acting as intermediary may need a licence | Legal advice before step 4; the provider holds the funds (Q2) |
-| Too few sellers or buyers at launch | Start in one city with a few categories, recruiting sellers first |
+| Too few sellers or buyers at launch | Start around Mutengene, Tiko, Buea and Limbe with a few categories, recruiting sellers first |
+| Mobile money accounts have limits that a large order may exceed | Ask the providers for their limits; offer card, or a deposit and balance |
+| A mobile money payment is confirmed on the phone, so the answer can come late or never | Treat it as pending until the provider answers, and refund it if the hold has ended |
 | Bulky-item returns cost more than the item is worth | Clear dimensions and photos; partial refund as an alternative to return |
 | Combining products and services slows the first release | Steps 5 and 6 are independent, so either can be built first or dropped from the first launch |

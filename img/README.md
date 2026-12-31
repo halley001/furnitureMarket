@@ -1,6 +1,6 @@
 # Diagrams
 
-PNG copies of the diagrams in [`docs/`](../docs), for slides, print and sharing. The Mermaid code in the documents is the original: edit it there, then run `python3 img/render.py` (needs Node.js and Chrome) to refresh these files. Colours and fonts are set in `theme.json`.
+PNG copies of the diagrams in [`docs/`](../docs), for slides, print and sharing. The Mermaid code in the documents is the original: edit it there, then run `python3 img/render.py`, or `py img/render.py` on Windows (needs Node.js and Chrome) to refresh these files. Colours and fonts are set in `theme.json`.
 
 | Image | Shows | Source |
 |---|---|---|
@@ -17,6 +17,7 @@ PNG copies of the diagrams in [`docs/`](../docs), for slides, print and sharing.
 | [11-data-money](11-data-money.png) | Tables: payments and ledger | Design |
 | [12-checkout-flow](12-checkout-flow.png) | Checkout, step by step | Design |
 | [13-quote-flow](13-quote-flow.png) | From quote to staged order | Design |
+| [14-data-overview](14-data-overview.png) | The main tables on one page | [Data model](../docs/04-data-model.md) |
 
 ## Recommendations
 

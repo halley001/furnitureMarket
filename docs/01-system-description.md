@@ -1,10 +1,20 @@
 # 1. System description
 
-**Status:** draft for review. The repository contained no code or earlier documents when this was written, so everything here is a proposal, not a description of an existing system.
+**Status:** draft for review. No application code exists yet, so everything here is a proposal, not a description of an existing system.
 
 ## 1. Purpose
 
-Furniture Market connects people who need furniture, or work done on furniture, with the businesses and craftspeople who provide it. The marketplace does not own stock or employ tradespeople. It provides the storefront, takes payment, holds the money until the buyer has received what they paid for, and earns a commission.
+Furniture Market is a platform where people can **buy** furniture, **request** custom work, and **use** the services of carpenters. It connects them with the carpenters, workshops and shops who provide these.
+
+It is based in Mutengene and serves the South West Region and Cameroon at large. Prices are in CFA francs (FCFA), and buyers can pay with mobile money.
+
+| Users can | Meaning | Example |
+|---|---|---|
+| **Buy** | Order a finished or made-to-order product | A wardrobe, a door, a TV unit |
+| **Request** (phase 2) | Describe a job and receive quotes from carpenters | Fitted kitchen cabinets for a given room |
+| **Use a service** | Book a carpenter for a fixed-price job at a chosen time | Assembly, repair, door fitting |
+
+ The marketplace does not own stock or employ tradespeople. It provides the storefront, takes payment, holds the money until the buyer has received what they paid for, and earns a commission.
 
 **Problems it addresses**
 
@@ -21,7 +31,7 @@ Furniture Market connects people who need furniture, or work done on furniture, 
 | Product | Ready stock | Dining table in oak or walnut | Add to cart; stock is tracked per variant |
 | Product | Made to order | Sofa built in a chosen fabric | Add to cart; the seller states a lead time |
 | Product | Pre-owned | Used wardrobe | Add to cart; a single unit with a condition grade |
-| Service | Fixed price | Flat-pack assembly, sofa cleaning | Choose a time slot, then pay |
+| Service | Fixed price | Flat-pack assembly, door fitting, furniture repair | Choose a time slot, then pay |
 | Service | By quote | Custom carpentry, reupholstery, interior design | Send a request, receive a quote, accept, pay in stages |
 
 A fixed-price service can also be offered as an **add-on** to a product, for example "add assembly" on a wardrobe.
@@ -34,7 +44,7 @@ Products and services differ in how they are priced, delivered and scheduled. Th
 |---|---|---|
 | Visitor | Not signed in | Browse, search, compare |
 | Buyer | Registered customer | Buy, book, request quotes, track, return, review |
-| Seller | Verified business or individual offering products, services or both | List, fulfil, quote, get paid |
+| Seller | Verified carpenter, workshop or shop (business or individual) offering products, services or both | List, fulfil, quote, get paid |
 | Seller staff | Works under a seller's account with limited permissions | Handle orders and bookings |
 | Support agent | Marketplace employee | Help users, resolve disputes |
 | Administrator | Marketplace employee | Verify sellers, moderate, set commission, oversee finance |
@@ -82,12 +92,12 @@ This describes the complete system. Add-ons and quoted work arrive in phase 2 (s
 | Phase | Contents |
 |---|---|
 | **1. First release** | Accounts, seller verification, product and fixed-price service listings, search, cart, checkout, bookings, orders, seller-managed delivery and pickup, messaging, reviews, returns and disputes, payouts, admin tools |
-| **2. Next** | Quote requests and staged payment, assembly add-ons, seller staff accounts, coupons, wish lists, seller analytics |
-| **3. Later** | Carrier integration, mobile apps, multiple currencies and languages, room visualisation, featured listings |
+| **2. Next** | Quote requests, staged payment and change quotes, assembly add-ons, seller staff accounts, coupons, wish lists, seller analytics |
+| **3. Later** | Carrier integration, mobile apps, more currencies and languages, room visualisation, featured listings |
 
 **Out of scope:** holding own stock, running a delivery fleet, buyer credit, auctions, and property or tool rental.
 
-If quoted work is the main reason for the marketplace, move quotes into phase 1. The data model already allows for it.
+Requesting custom work is one of the three things the platform is for, but it waits for phase 2 to keep the first release small. Until then, carpenters can sell made-to-order products and fixed-price services. The data model already allows for quotes.
 
 ## 7. Assumptions and open questions
 
@@ -95,15 +105,17 @@ The documents proceed on the assumptions below. The first four change the design
 
 | # | Question | Assumed here |
 |---|---|---|
-| Q1 | Which country or countries at launch? This drives payment provider, tax, consumer law and seller checks | One country, one currency |
-| Q2 | Who holds the buyer's money until release? | A licensed payment provider with marketplace support, never the marketplace's own bank account |
-| Q3 | Is quoted work needed at launch? | No, phase 2 |
+| Q1 | Which country or countries at launch? This drives payment provider, tax, consumer law and seller checks | Cameroon, from a base in Mutengene (confirmed by the owner). One currency, the Central African CFA franc (XAF, shown as FCFA) |
+| Q2 | Who holds the buyer's money until release? | A licensed payment provider with marketplace support, never the marketplace's own account. **Still to find:** a licensed provider in Cameroon that takes MTN Mobile Money, Orange Money and cards, holds money for weeks and pays sellers |
+| Q3 | Is quoted work needed at launch? | No, phase 2 (confirmed by the owner) |
 | Q4 | May private individuals sell, or only registered businesses? | Both, with different verification |
 | Q5 | Revenue model? | Commission per sale, by category; no listing or subscription fees |
 | Q6 | Who delivers bulky items? | The seller, or the buyer collects |
-| Q7 | Who issues tax invoices and collects tax? | The seller is the seller of record; needs an accountant's confirmation |
+| Q7 | Who issues tax invoices and collects tax? | The seller is the seller of record. VAT is 19.25%, and only some sellers must charge it. The turnover limit changed in 2026 and sources disagree on it, so an accountant must confirm it |
 | Q8 | Expected size in year one? | 1,000 sellers, 50,000 listings, 100,000 buyers, 500 orders a day |
-| Q9 | Is cash on delivery required? | No; it would bypass payment protection |
+| Q9 | Is cash on delivery required? | No; it would bypass payment protection. Many buyers in Cameroon may expect it, so test this early |
+| Q10 | Which languages are needed at launch? | Answered: English, French and Simplified Chinese from the first release. A fluent reader still has to check the French and the Chinese |
+| Q11 | Where does the first release start? | Mutengene, Tiko, Buea and Limbe first, then the rest of the region; sellers may already deliver anywhere in Cameroon |
 
 ## 8. Success measures
 
@@ -117,10 +129,11 @@ The documents proceed on the assumptions below. The first four change the design
 
 ## 9. Glossary
 
-These terms are used with the same meaning in all three documents.
+These terms are used with the same meaning in all the documents.
 
 | Term | Meaning |
 |---|---|
+| Seller | A verified carpenter, workshop or shop that offers products, services or both |
 | Listing | A product or service offered by a seller |
 | Variant | A purchasable version of a product, such as "oak, 180 cm" |
 | Add-on | A service offered together with a product |
