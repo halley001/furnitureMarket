@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Sign in | Furniture Market</title>
+<meta name="description" content="Sign in or create an account.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.other{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}
+.other a,.other .link{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:600}
+.narrow .try .btn{margin-top:14px}
+.narrow b{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="narrow" id="view"></div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script>
+{
+const next=safeNext(new URLSearchParams(location.search).get('next'),'account.html');
+const buying=next.startsWith('checkout'), selling=next.startsWith('sell.');
+let pend={}, news='', timer=0;
+try{ pend=JSON.parse(sessionStorage.getItem('fm-pend'))||{}; }catch{}
+const remember=p=>{ pend=p; sessionStorage.setItem('fm-pend',JSON.stringify(p)); };
+const go=(view,text='')=>{ news=text; if(location.hash===`#${view}`||(!view&&!location.hash)) draw(true); else location.hash=view; };
+const enter=u=>{ Account.signIn(u); sessionStorage.removeItem('fm-pend'); location.replace(next); };
+const mail=(value='')=>`<label for="email">Email<input class="field" id="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" maxlength="200" required value="${esc(value)}"></label>`;
+const tryIt=(opts)=>`<div class="try"><fieldset class="choice"><legend>Design preview: what should happen?</legend>${opts.map(([v,t],n)=>`<label><input type="radio" name="try" value="${v}" ${n?'':'checked'}><span>${t}</span></label>`).join('')}</fieldset>`;
+const err=t=>{ $('msg').textContent=t; };
+const views={
+  '':()=>({h:'Sign in',lead:buying?'Sign in to pay. Your cart is kept.':selling?'Sign in to start selling.':'',html:`
+    <form id="f">${mail(pend.email)}${passwordField('pass','Password','current')}<p class="status bad" id="msg" role="alert"></p><button class="btn">Sign in</button></form>
+    <div class="other"><p><a href="#forgot">I forgot my password</a></p><p>New here? <a href="#new">Create an account</a></p></div>
+    ${tryIt([['ok','It works'],['wrong','Wrong password'],['many','Too many tries']])}<p style="margin-top:12px">${NO_REAL}</p><button class="btn quiet" type="button" id="sample">Use the sample account</button></div>`,
+    run(){
+      const how=document.querySelector('[name=try]:checked').value, u=Account.find($('email').value);
+      if(how==='many') return err('Too many tries. Wait 15 minutes, or reset your password.');
+      // The same words for a wrong email and a wrong password, so nobody can find out who has an account.
+      if(how==='wrong'||!u) return err('The email or password is not right.');
+      if(!u.verified){ remember({email:u.email,kind:'verify'}); return go('sent','Confirm your email before you sign in. We have sent a new link.'); }
+      enter(u);
+    }}),
+  new:()=>({h:'Create an account',lead:selling?'Then you can apply to sell.':'You need one to buy, book and follow your orders.',html:`
+    <form id="f"><label for="name">Full name<input class="field" id="name" autocomplete="name" maxlength="100" required></label>${mail()}
+    ${passwordField('pass','Password','new',`At least ${MIN_PASSWORD} characters. A few words together work well.`)}<p class="status bad" id="msg" role="alert"></p>
+    <p class="hint">By creating an account you accept the terms of use and the privacy notice.</p><button class="btn">Create account</button></form>
+    <div class="other"><p>Already have an account? <a href="#">Sign in</a></p></div><div class="try"><p>Design preview: no email is sent. ${NO_REAL}</p></div>`,
+    run(){
+      const name=$('name').value.trim(), email=$('email').value.trim(), bad=weak($('pass').value,[name,email,email.split('@')[0]]);
+      if(name.length<2){ err('Enter your full name.'); return $('name').focus(); }
+      if(bad){ err(bad); return $('pass').focus(); }
+      // If the email already has an account, the page says the same; only the email itself differs.
+      const old=Account.find(email); if(!old) Account.add(name,email);
+      remember({email,kind:old?.verified?'exists':'verify'}); go('sent');
+    }}),
+  sent:()=>({h:'Check your email',lead:'',html:`
+    <p class="lead">${pend.kind==='reset'?`If <b>${esc(pend.email)}</b> has an account, we have sent it a link to choose a new password. It works for ${RESET_HOURS} hour.`:`We have sent a link to <b>${esc(pend.email)}</b>. Open it to confirm your email. It works for ${VERIFY_HOURS} hours.`}</p>
+    <p style="margin-top:12px">Nothing there? Look in the spam folder.</p>
+    <p class="acts"><button class="btn quiet" type="button" id="again">Send it again</button></p><p class="status" id="msg" role="status"></p>
+    <div class="other"><a href="#${pend.kind==='reset'?'forgot':'new'}">Use another email</a></div>
+    <div class="try"><b>Design preview: no email was sent.</b><p class="acts" style="margin-top:0"><button class="btn quiet" type="button" id="open">Open the link</button><button class="btn quiet" type="button" id="old">Open an old link</button></p></div>`}),
+  forgot:()=>({h:'Reset your password',lead:'Enter your email and we send you a link.',html:`<form id="f">${mail(pend.email)}<p class="status bad" id="msg" role="alert"></p><button class="btn">Send the link</button></form><div class="other"><a href="#">Back to sign in</a></div>`,
+    run(){ remember({email:$('email').value.trim(),kind:'reset'}); go('sent'); }}),
+  password:()=>({h:'Choose a new password',lead:'This signs you out on all other devices.',html:`<form id="f"><input type="hidden" autocomplete="username" value="${esc(pend.email)}">${passwordField('pass','New password','new',`At least ${MIN_PASSWORD} characters. A few words together work well.`)}<p class="status bad" id="msg" role="alert"></p><button class="btn">Save password</button></form><div class="try"><p>${NO_REAL}</p></div>`,
+    run(){ const bad=weak($('pass').value,[pend.email]); if(bad){ err(bad); return $('pass').focus(); }
+      const u=Account.find(pend.email); if(u){ u.verified=true; Account.save(); }   // opening the link proves the email is theirs
+      remember({email:pend.email}); go('','Your password is changed. Sign in with the new one.'); }})
+};
+function countdown(){
+  clearInterval(timer); let n=60; const b=$('again');
+  const show=()=>{ b.disabled=n>0; b.textContent=n>0?`Send it again in ${n} s`:'Send it again'; };
+  show(); timer=setInterval(()=>{ n--; if(!b.isConnected||n<0) return clearInterval(timer); show(); },1000);
+}
+function draw(focus){
+  let k=location.hash.slice(1); if(!views[k]||(k==='sent'&&!pend.kind)||(k==='password'&&pend.kind!=='open')) k='';
+  const v=views[k](); clearInterval(timer);
+  $('view').innerHTML=`${news?`<p class="cash" role="status" style="margin-bottom:20px">${esc(news)}</p>`:''}<h1 class="small" id="h" tabindex="-1">${v.h}</h1>${v.lead?`<p class="lead">${v.lead}</p>`:''}${v.html}`;
+  document.title=`${v.h} | Furniture Market`; news='';
+  if($('f')) $('f').onsubmit=e=>{ e.preventDefault(); err(''); v.run(); };
+  if($('sample')) $('sample').onclick=()=>enter(Account.db.users.find(u=>u.id==='sample')||Account.db.users[0]);
+  if($('again')){
+    countdown();
+    $('again').onclick=()=>{ $('msg').textContent='Sent again. Only the newest link works.'; countdown(); };
+    $('old').onclick=()=>{ $('msg').textContent='That link is too old or was already used. Send a new one.'; };
+    $('open').onclick=()=>{
+      const u=Account.find(pend.email);
+      if(pend.kind==='reset'){ if(!u){ $('msg').textContent='This email has no account, so nothing was sent.'; return; } remember({...pend,kind:'open'}); go('password'); }
+      else if(pend.kind==='exists') go('','You already have an account with this email. Sign in, or reset your password.');
+      else { u.verified=true; enter(u); }
+    };
+  }
+  if(focus){ scrollTo(0,0); $('h').focus({preventScroll:true}); }
+}
+addEventListener('hashchange',()=>draw(true));
+if(Account.user) location.replace(next); else draw();
+}
+</script>
+</body>
+</html>

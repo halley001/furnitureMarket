@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Messages | Furniture Market</title>
+<meta name="description" content="Messages between you and buyers or sellers.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:860px;padding-block:24px 64px}
+.page h1 small{display:block;font:400 17px/1.5 var(--font);color:var(--grey);margin-top:4px}
+.job .top{display:flex;justify-content:space-between;gap:4px 14px;align-items:baseline}
+.job .top time{flex:none;color:var(--grey);font-size:15px}
+.job .last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.job .new{font-weight:700}
+.job>div{min-width:0}
+.hid{color:var(--grey)}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="page">
+  <h1 class="small" tabindex="-1">Messages<small id="who"></small></h1>
+  <div id="view"></div>
+  <p class="note">Sample messages, kept in this browser. <button class="link" type="button" id="reset">Start again with the samples</button></p>
+  <p class="status" id="say" role="status"></p>
+</div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const side=new URLSearchParams(location.search).get('as')==='seller'?'seller':'buyer';
+if(side==='seller') document.querySelector('header .wrap').innerHTML='<a class="logo" href="index.html">Furniture Market</a><a class="signin" href="seller.html">Your work</a><a class="signin" href="listings.html">Listings</a><a class="signin" href="messages.html?as=seller">Messages</a>';
+if(side==='seller') $('who').textContent=seller;
+function draw(){
+  const list=Chats.of(side,seller);
+  $('view').innerHTML=list.length?`<ul class="group">${list.map(c=>{
+    const m=c.list.at(-1), n=Chats.fresh(c,side), name=nameOf(c,side), d=sayDay(m.at);
+    return `<li><a class="job" href="${chatLink(`id=${esc(c.id)}`,side)}"><img src="${esc(c.img)}" width="72" height="72" alt=""><div>
+      <div class="top"><strong>${esc(name)}</strong><time datetime="${new Date(m.at).toISOString()}">${d==='Today'?clock(m.at):d}</time></div>
+      <p>${esc(c.name)}${c.order?`, <span style="white-space:nowrap">order ${esc(c.order)}</span>`:''}</p>
+      <p class="last${n?' new':''}">${m.from===side?'<span>You:</span> ':''}${m.text?words(m):'<span>Photo</span>'}</p>${n?`<span class="tag act">${newText(n)}</span>`:''}</div></a></li>`;}).join('')}</ul>`
+    :side==='seller'?'<section class="group"><h2>No messages yet</h2><p>Questions from buyers appear here.</p></section>'
+    :'<section class="group"><h2>No messages yet</h2><p>Open a listing or one of your orders to write to the seller.</p><p class="acts"><a class="btn" href="search.html">Start looking</a></p></section>';
+}
+$('reset').onclick=()=>{ Chats.reset(); draw(); $('say').textContent='The sample messages are back to the start.'; };
+addEventListener('storage',e=>{ if(e.key==='fm-chats'){ Chats.load(); draw(); } });
+draw();
+}
+</script>
+</body>
+</html>

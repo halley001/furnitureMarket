@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Your listings | Furniture Market</title>
+<meta name="description" content="Add, edit, pause and archive what you sell.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:860px;padding-block:24px 48px}
+.page h1 small{display:block;font:400 17px/1.5 var(--font);color:var(--grey);margin-top:4px}
+.group li{border-top:1px solid var(--line);padding:15px 0}
+.group .job{border:0!important;padding:0}
+.said{margin:12px 0 0;padding:12px 14px;border:1.5px solid #858c9b;border-radius:var(--radius)}
+.do{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:6px;padding-left:86px}
+.do a{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:600;font-size:16px;text-underline-offset:3px}
+@media(max-width:480px){.do{padding-left:0}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="seller.html">Your work</a>
+  <a class="signin" href="listings.html">Listings</a>
+  <a class="signin" href="messages.html?as=seller">Messages</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="page">
+  <h1 class="small" tabindex="-1">Your listings<small id="who"></small></h1>
+  <p class="status" id="say" role="status"></p>
+  <div id="note"></div>
+  <div id="view"></div>
+  <p class="note">Sample listings, kept in this browser. <button class="link" type="button" id="reset">Start again with the samples</button></p>
+</div></div>
+<div class="bar"><div class="wrap"><div class="in"><a class="btn" href="listing-edit.html">Add a listing</a></div></div></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><p id="askp"></p><form method="dialog" class="acts"><button class="btn" value="yes" id="yes"></button><button class="btn quiet" value="no" autofocus>Go back</button></form></dialog>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="listings.js"></script>
+<script>
+{
+$('who').textContent=seller;
+$('note').innerHTML=shopNote(seller);
+const sets=[['draft','Not finished'],['in_review','Being checked'],['active','For sale'],['paused','Paused']];
+const line=d=>d.type==='service'?`Service${d.minutes?`, ${DURATIONS[d.minutes]}`:''}`
+  :[KINDS[d.kind],d.kind==='ready_stock'?`${d.versions.reduce((n,v)=>n+(v.stock||0),0)} available`:d.kind==='made_to_order'&&d.versions[0].lead?`${d.versions[0].lead} days to make`:'',d.versions.length>1?`${d.versions.length} versions`:''].filter(Boolean).join(', ');
+const changed=l=>l.pending&&JSON.stringify(l.pending)!==JSON.stringify(l.data);
+const soldOut=d=>d.kind==='ready_stock'&&d.versions.every(v=>!v.stock);
+function draw(){
+  const mine=Listings.mine();
+  $('view').innerHTML=mine.length?sets.map(([s,title])=>{
+    const list=mine.filter(l=>l.status===s); if(!list.length) return '';
+    return `<section class="group"><h2>${title}</h2><ul>`+list.map(l=>{
+      const d=l.data, edit=`listing-edit.html?id=${esc(l.id)}`, name=esc(d.title||'No name yet');
+      const inner=`${d.photos[0]?`<img src="${esc(d.photos[0].src)}" width="72" height="72" alt="">`:'<span class="nopic">No photo</span>'}<div><strong>${name}</strong><p>${line(d)}</p><p>${priceText(d)}</p>${l.reason?'<span class="tag act">Changes asked for</span>':s==='active'&&soldOut(d)?'<span class="tag red">Sold out</span>':changed(l)?'<span class="tag">Changes not saved yet</span>':''}</div>`;
+      const btn=(a,t)=>`<button class="link" type="button" data-act="${a}" data-id="${esc(l.id)}" aria-label="${t}: ${name}">${t}</button>`;
+      return `<li>${s==='in_review'?`<div class="job">${inner}</div>`:`<a class="job" href="${edit}">${inner}</a>`}${l.reason?`<p class="said"><b>We asked for a change:</b> ${esc(l.reason)}</p>`:''}
+        <div class="do">${s==='in_review'?`${btn('approve','Approve (design preview)')}${btn('return','Ask for changes (design preview)')}`:`<a href="${edit}" aria-label="${s==='draft'?'Continue':'Edit'}: ${name}">${s==='draft'?'Continue':'Edit'}</a>${s==='active'?`<a href="${pageOf(l)}" aria-label="See as a buyer: ${name}">See as a buyer</a>${btn('pause','Pause')}`:s==='paused'?btn('resume','Resume'):''}${changed(l)?btn('undo','Undo changes'):''}${btn('archive',s==='draft'?'Delete':'Archive')}`}</div></li>`;
+    }).join('')+`</ul></section>`;
+  }).join(''):'<section class="group"><h2>Nothing here yet</h2><p>Add your first piece of furniture or service. It takes a few minutes, and you can stop and continue later.</p></section>';
+}
+let run=null;
+const ask=(h,p,yes,danger,fn)=>{ $('askh').textContent=h; $('askp').textContent=p; $('yes').textContent=yes; $('yes').classList.toggle('danger',danger); run=fn; $('ask').returnValue=''; $('ask').showModal(); };
+const say=t=>{ draw(); $('say').textContent=t; document.querySelector('h1').focus({preventScroll:true}); };
+$('ask').addEventListener('close',()=>{ if($('ask').returnValue==='yes'&&run) run(); run=null; });
+$('view').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  const l=Listings.get(b.dataset.id), t=l.data.title||'This listing';
+  ({ pause:()=>ask('Pause this listing?','Buyers cannot find or buy it until you resume. Orders you already have continue.','Pause',false,()=>{ Listings.move(l,'paused'); say(`${t} is paused.`); }),
+     resume:()=>{ Listings.move(l,'active'); say(`${t} is for sale again.`); },
+     archive:()=>ask(l.status==='draft'?'Delete this draft?':'Archive this listing?',l.status==='draft'?'You cannot get it back.':'It leaves your list and cannot be put back. Orders you already have continue.',l.status==='draft'?'Delete':'Archive',true,()=>{ Listings.move(l,'archived'); say(l.data.title?`${t} is removed from your list.`:'The draft is deleted.'); }),
+     undo:()=>{ delete l.pending; Listings.save(); say(`${t} is as it was.`); },
+     approve:()=>{ Listings.move(l,'active'); say(`${t} is for sale.`); },
+     return:()=>{ Listings.move(l,'draft','Please add a photo that shows the whole piece.'); say(`${t} was sent back with a change to make.`); } })[b.dataset.act]();
+});
+$('reset').onclick=()=>{ Listings.reset(); say('The sample listings are back to the start.'); };
+draw();
+const sent=new URLSearchParams(location.search).get('done');
+if(sent){ say(sent==='saved'?'Your changes are saved.':sent==='draft'?'Saved as a draft. You can send it once you are approved as a seller.':'Sent. We check new listings before buyers see them, and email you the result.'); history.replaceState(null,'','listings.html'); }
+}
+</script>
+</body>
+</html>

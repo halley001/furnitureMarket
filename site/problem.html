@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Report a problem | Furniture Market</title>
+<meta name="description" content="Tell the seller what is wrong and what you would like.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:760px;padding-block:8px clamp(48px,6vw,84px)}
+.step{padding-top:30px}
+.step h2{font-size:24px;margin-bottom:14px}
+.choice.step{margin-top:32px;padding-top:0}
+.choice legend h2{margin:0 0 6px}
+.choice.col{flex-direction:column}
+.choice.col span{min-height:52px}
+.info{margin-top:14px;padding:13px 16px;background:var(--blue-pale);border-radius:var(--radius)}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><ol class="crumbs" aria-label="You are here" style="padding-top:14px"><li><a href="orders.html">Your orders</a></li><li><a id="up" href="orders.html">Order</a></li></ol></div>
+<div class="wrap"><div class="page" id="view">
+  <h1 class="small">Report a problem</h1>
+  <div class="line" id="what" style="border:0;padding-bottom:0"></div>
+  <form id="f">
+    <fieldset class="choice col step" id="why"><legend><h2>What is wrong?</h2></legend></fieldset>
+    <p class="info" id="info" hidden></p>
+    <fieldset class="choice col step" id="want" hidden><legend><h2>What would you like?</h2></legend></fieldset>
+    <div class="step"><h2>Tell the seller about it</h2>
+      <label for="text">What happened?<textarea class="field" id="text" rows="5" maxlength="1000" required></textarea></label></div>
+    <div class="step" id="pics"><h2>Add photos</h2>
+      <label for="photos">Up to 6 photos. Show the whole piece and a close-up of the problem.<input id="photos" type="file" accept="image/*" multiple></label>
+      <p class="status" id="count" role="status"></p></div>
+    <div class="step"><p id="hold" style="margin-bottom:18px"></p><button class="btn">Send to the seller</button></div>
+  </form>
+</div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script>
+{
+const p=new URLSearchParams(location.search), found=Orders.get(p.get('id')), o=Account.owns(found)?found:undefined, i=o&&o.items[+p.get('item')], reasons=i?Orders.reasons(i):[];
+const radio=(name,v,t,s)=>`<label><input type="radio" name="${name}" value="${v}" required><span>${t}${s?`<small>${s}</small>`:''}</span></label>`;
+const wants=r=>{
+  if(r==='mind') return [['return','Return it and get my money back','You pay for the return transport.']];
+  const all=[['full','All my money back',r==='late'||r==='missing'||i.type==='service'?'':'The item goes back to the seller, who pays for transport.']];
+  if(r==='late'||r==='missing') return [...all,['date',i.type==='service'?'A new time':'I still want it, with a new date','']];
+  return [['fix',i.type==='service'?'Put the work right':'Repair it',''],...(i.type==='service'?[]:[['swap','Replace it','']]),['part','Part of the money back',i.type==='service'?'':'You keep the item.'],...all];
+};
+if(o) { $('up').href=`order.html?id=${encodeURIComponent(o.id)}`; $('up').textContent=`Order ${o.id}`; }
+if(!reasons.length){
+  const old=i&&i.hist.fulfilled&&['fulfilled','completed'].includes(i.status);
+  $('view').innerHTML=`<h1 class="small">You cannot report this one now</h1><p class="lead">${old?`Problems can be reported up to ${FAULT_DAYS} days after you receive an item. If you still need help, contact support.`:i&&i.status==='disputed'?'You have already reported a problem with this item.':'You can report a problem once an item is late or has been delivered.'}</p><p class="acts"><a class="btn" href="${o?`order.html?id=${encodeURIComponent(o.id)}`:'orders.html'}">Go back</a></p>`;
+} else {
+  $('what').innerHTML=`<img src="${esc(i.img)}" width="96" height="96" alt=""><div><h3>${esc(i.name)}</h3><p>${esc(lineText(i))}</p><p>${esc(o.seller)}</p></div>`;
+  $('why').insertAdjacentHTML('beforeend',reasons.map(([v,t])=>radio('why',v,t)).join(''));
+  $('hold').textContent=i.status==='completed'?'The seller has already been paid. If you get a refund, it is taken back from them. They have 3 days to answer.':`We freeze ${money(cost(i))} as soon as you send this. The seller has 3 days to answer.`;
+  $('why').addEventListener('change',e=>{
+    const r=e.target.value;
+    $('want').querySelectorAll('label').forEach(l=>l.remove());
+    $('want').insertAdjacentHTML('beforeend',wants(r).map(([v,t,s])=>radio('want',v,t,s)).join(''));
+    $('want').hidden=false;
+    if(wants(r).length===1) $('want').querySelector('input').checked=true;
+    $('info').hidden=r!=='mind'; $('info').textContent=r==='mind'?`You can return it until ${day(plus(i.hist.fulfilled,RETURN_DAYS))}.`:'';
+    $('pics').hidden=['late','missing','mind'].includes(r);
+  });
+  $('photos').addEventListener('change',e=>{ const n=e.target.files.length; e.target.setCustomValidity(n>6?'Choose up to 6 photos.':''); $('count').textContent=n>6?'That is too many. Choose up to 6 photos.':n?`${n} ${n===1?'photo':'photos'} chosen. In this preview they stay on your device.`:''; });
+  $('text').addEventListener('input',e=>e.target.setCustomValidity(letters(e.target.value)<10?'Please write at least 10 characters.':''));
+  $('f').addEventListener('submit',e=>{
+    e.preventDefault();
+    const r=$('f').elements.why.value, w=$('f').querySelector('[name=want]:checked').value;
+    if(!Orders.reasons(i).some(([v])=>v===r)) { location.reload(); return; }
+    Orders.report(i,{key:w,reason:reasons.find(([v])=>v===r)[1],want:wants(r).find(([v])=>v===w)[1],text:$('text').value.trim(),photos:$('pics').hidden?0:$('photos').files.length});
+    location.replace(`order.html?id=${encodeURIComponent(o.id)}&sent=1`);
+  });
+}
+}
+</script>
+</body>
+</html>

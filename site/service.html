@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Carpenter service | Furniture Market</title>
+<meta name="description" content="Book a carpenter at a fixed price. Pick a free time at your address.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.intro{background:var(--blue);color:var(--white)}
+.intro .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:28px clamp(28px,5vw,72px);align-items:center;padding-block:clamp(16px,2vw,28px) clamp(32px,4vw,56px)}
+.intro .crumbs{color:var(--white);margin-bottom:8px}
+.intro p{font-size:19px;margin-top:14px;max-width:34em}
+.intro .price{font-size:30px}
+#photos{justify-self:center}
+#big{width:auto;max-height:420px;border-radius:var(--radius)}
+.intro h1,.intro p,.know li{overflow-wrap:anywhere}
+.about{white-space:pre-line}
+.book{display:grid;grid-template-columns:1.7fr 1fr;gap:36px clamp(28px,5vw,72px);align-items:start}
+.book h2{font-size:26px;margin-bottom:14px}
+.step{padding-bottom:36px}
+.step+.step{border-top:1px solid var(--line);padding-top:32px}
+.row{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:end}
+.know .group{margin-top:0}
+.know .group li{padding:0;border:0}
+.know .group h2{font-size:25px;margin-bottom:14px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.days legend,.times legend{margin-bottom:10px}
+.days span{align-items:center;padding:8px 2px;min-height:66px}
+.days b{font-size:20px}
+.times{margin-top:26px}
+.know{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(24px,4vw,56px)}
+.know h2{font-size:25px;margin-bottom:14px}
+.know li{padding:11px 0;border-top:1px solid var(--line)}
+.grey{border-top:1px solid var(--line)}
+@media(max-width:820px){.intro .wrap,.book,.know{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.row{grid-template-columns:minmax(0,1fr) auto}.row label:first-child{grid-column:1/-1}.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main"></main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="listings.js"></script>
+<script>
+{
+const from=new URLSearchParams(location.search), l=Listings.open(from.get('id')||'L-2','service');
+if(!l) $('main').innerHTML=notForSale('service');
+else{
+const d=l.data, takes=d.minutes>=480?'a whole day':`up to ${DURATIONS[d.minutes]}`;
+const items=t=>(t.includes('\n')?t.split('\n'):t.split(', ')).map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x[0].toUpperCase()+x.slice(1))}</li>`).join('');
+document.title=`${d.title} | Furniture Market`;
+$('main').innerHTML=`<section class="intro"><div class="wrap">
+  <div>
+    <ol class="crumbs" aria-label="You are here"><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="search.html?cat=${encodeURIComponent(d.category)}">${esc(d.category)}</a></li></ol>
+    <h1 class="small">${esc(d.title)}</h1>
+    <p class="about">${esc(d.text)}</p>
+    <p class="price">${money(d.price)} for ${takes}</p>
+    <p>By ${esc(l.seller)}, identity checked. ${ratingText(l)}.</p>
+    <p><a class="ask" href="chat.html?listing=${esc(l.id)}">Ask the carpenter a question</a></p>
+  </div>
+  <div id="photos">${gallery(d)}</div>
+</div></section>
+<div class="tape" aria-hidden="true"></div>
+<section class="sec"><form class="wrap book" id="book">
+  <div>
+    <div class="step"><h2>Where is the job?</h2>
+      <div class="row"><label for="addr">Quarter and landmark<input class="field" id="addr" autocomplete="street-address" placeholder="Blue gate behind the church" value="Sample Quarter, near the market" required></label><label for="town">Town or area<input class="field" id="town" list="towns" autocomplete="address-level2" required></label><button class="btn quiet" type="button" id="check">Check</button></div>
+      <p class="status" id="reach" role="status"></p>
+    </div>
+    <div class="step" id="when"><h2>When suits you?</h2>
+      <fieldset class="choice days" id="days"><legend>Day</legend></fieldset>
+      <fieldset class="choice times" id="times"><legend id="tl">Start time</legend></fieldset>
+    </div>
+    <div class="step"><h2>What should the carpenter know?</h2>
+      <label for="notes">Notes, optional<textarea class="field" id="notes" rows="4" maxlength="500" placeholder="What needs doing, which floor, where to park"></textarea></label>
+    </div>
+  </div>
+  <aside class="sum" aria-label="Your booking">
+    <h2>Your booking</h2>
+    <dl class="facts"><dt>Job</dt><dd>${esc(d.title)}</dd><dt>Where</dt><dd id="sw"></dd><dt>Day</dt><dd id="sd"></dd><dt>Time</dt><dd id="st"></dd><dt class="total">Total</dt><dd class="total">${money(d.price)}</dd></dl>
+    <button class="btn wide">Add to cart</button>
+    <p class="status" id="msg" role="status"></p>
+    <p>We hold your payment. The carpenter is paid when you accept the work, or three days after it is marked done if you report no problem.</p>
+  </aside>
+</form></section>
+<section class="sec grey"><div class="wrap know">
+  <div><h2>Included</h2><ul>${items(d.included)}</ul></div>
+  ${d.excluded.trim()?`<div><h2>Not included</h2><ul>${items(d.excluded)}</ul></div>`:''}
+  <div><h2>Changing your plans</h2><ul><li>Cancel or move the booking free until 24 hours before.</li><li>Cancel later and half the price goes to the carpenter.</li><li>If the carpenter does not come, you get all your money back.</li></ul></div>
+  ${moreFrom(l)}
+</div><div class="wrap"><p class="note">Sample service: the seller, ratings, price and free times are examples.</p></div></section>`;
+
+wireGallery($('photos'),d);
+const form=$('book');
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3), clock=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+// Working hours are 08:00 to 17:00, Monday to Saturday, so a long job has fewer start times.
+const starts=['08:00','10:00','13:00','15:00'].filter(t=>mins(t)+d.minutes<=17*60);
+const end=t=>clock(mins(t)+d.minutes);
+const iso=x=>[x.getFullYear(),x.getMonth()+1,x.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+// A carpenter does one job at a time: look at jobs already booked, and those in this cart.
+const clash=(list,date,t)=>list.some(i=>i.type==='service'&&i.date===date&&mins(i.time)<mins(t)+d.minutes&&mins(t)<mins(i.end));
+const booked=Orders.list.filter(o=>o.seller===l.seller).flatMap(o=>o.items).filter(i=>!closed(i));
+const inCart=()=>Cart.data.items.filter(i=>i.seller===l.seller);
+const today=new Date(), shift=+l.id.slice(2)-2;
+// Fourteen days from tomorrow. The pattern of taken times is an example.
+const days=Array.from({length:14},(_,i)=>{
+  const x=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1+i);
+  return {d:x, free:x.getDay()===0?[]:starts.filter((t,n)=>(i*3+n*2+shift)%5>1&&!clash(booked,iso(x),t))};
+});
+const fmt=(x,o)=>new Intl.DateTimeFormat(LOCALE,o).format(x);
+let checked=false, day=days.findIndex(x=>x.free.length), time='';
+const saved=Account.user?.addresses.find(a=>from.get('place')?a.town===from.get('place'):d.areas.includes(a.town));
+if(saved) $('addr').value=saved.street;
+$('town').value=from.get('place')||saved?.town||d.areas[0];
+
+$('days').insertAdjacentHTML('beforeend',days.map(({d:x,free},i)=>`<label><input type="radio" name="day" value="${i}" ${free.length?'':'disabled'} ${i===day?'checked':''} aria-label="${fmt(x,{weekday:'long',day:'numeric',month:'long'})}${free.length?'':', no free times'}"><span><small>${fmt(x,{weekday:'short'})}</small><b>${x.getDate()}</b><small>${fmt(x,{month:'short'})}</small></span></label>`).join(''));
+
+function showTimes(){
+  $('times').querySelectorAll('label').forEach(x=>x.remove());
+  $('times').insertAdjacentHTML('beforeend',starts.map(t=>{
+    const cart=clash(inCart(),iso(days[day].d),t), ok=days[day].free.includes(t)&&!cart;
+    return `<label><input type="radio" name="time" value="${t}" ${ok?'':'disabled'}><span>${t} to ${end(t)}<small>${ok?'Available':cart?'In your cart':'Taken'}</small></span></label>`;
+  }).join(''));
+}
+const where=()=>`${$('addr').value.trim()}, ${$('town').value.trim()}`;
+function sum(){
+  $('when').hidden=!checked;
+  $('sw').textContent=checked?where():'Not checked yet';
+  $('sd').textContent=checked?fmt(days[day].d,{weekday:'long',day:'numeric',month:'long'}):'Not chosen';
+  $('st').textContent=checked&&time?`${time} to ${end(time)}`:'Not chosen';
+  $('msg').textContent='';
+}
+// Returns the problem with the address, or nothing.
+function wrong(){
+  const town=$('town').value.trim();
+  if(!$('addr').value.trim()){ $('addr').focus(); return 'Say where the job is first.'; }
+  if(!town){ $('town').focus(); return 'Enter the town or area first.'; }
+  const area=d.areas.find(a=>a===placeOf(town));
+  if(!placeOf(town)) return unknownTown(town);
+  if(area) $('town').value=area; else return `This carpenter does not work in ${town}, only in ${areasText(d.areas)}.`;
+}
+function check(){ const w=wrong(); checked=!w; sum(); $('reach').textContent=w||'This carpenter works at your address.'; }
+$('days').addEventListener('change',e=>{ day=+e.target.value; time=''; showTimes(); sum(); });
+$('times').addEventListener('change',e=>{ time=e.target.value; sum(); });
+for(const k of ['addr','town']){
+  $(k).addEventListener('input',()=>{ if(checked){ checked=false; time=''; showTimes(); } sum(); $('reach').textContent='Press Check to see free times at this address.'; });
+  $(k).addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+}
+$('check').addEventListener('click',check);
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!checked){ check(); if(!checked) $('msg').textContent=$('reach').textContent; else $('msg').textContent='Now choose a start time.'; }
+  else if(!time){ $('msg').textContent='Choose a start time.'; $('times').querySelector('input:not(:disabled)')?.focus(); }
+  else{
+    const date=iso(days[day].d);
+    Cart.add({key:`${l.id}:${date}:${time}`,type:'service',name:d.title,price:d.price,stock:1,seller:l.seller,url:pageOf(l),
+      img:photo(d.photos[0].src,300),date,time,end:end(time),address:where(),notes:$('notes').value.trim()});
+    time=''; showTimes(); sum();
+    $('msg').innerHTML='Added to your cart. <a href="cart.html">View cart</a>';
+  }
+});
+showTimes(); check();
+}
+}
+</script>
+</body>
+</html>

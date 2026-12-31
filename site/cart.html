@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Your cart | Furniture Market</title>
+<meta name="description" content="Check your furniture and bookings, then choose delivery or collection.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.shop{padding-bottom:30px}
+.shop+.shop{border-top:2px solid var(--ink);padding-top:28px}
+.qty{display:flex;align-items:center;gap:4px;margin-top:8px}
+.qty button[aria-label^="One"]{width:44px;height:44px;border:1.5px solid #858c9b;border-radius:var(--radius);background:var(--white);font:600 20px var(--font);color:var(--ink);cursor:pointer}
+.qty button:disabled{color:#6b7180;background:#f3f4f7;border-color:var(--line);cursor:not-allowed}
+.qty output{min-width:38px;text-align:center;font-weight:650}
+.qty .link{margin-left:12px}
+.line .qty{grid-column:2/-1}
+.shop .choice{margin-top:8px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap" id="view"></div>
+<p class="status wrap" id="say" role="status"></p>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script>
+{
+function draw(){
+  const groups=Cart.groups();
+  if(!groups.length){ $('view').innerHTML=emptyCart; $('samples').onclick=()=>{ addSamples(); draw(); }; return; }
+  $('view').innerHTML=`<div class="two"><div><h1 class="small" style="margin-bottom:28px" tabindex="-1">Your cart</h1>`+groups.map((g,n)=>`<section class="shop"><h2>${esc(g.seller)}</h2>`+
+    g.items.map(i=>`<div class="line"><img src="${i.img}" width="96" height="96" alt="">
+      <div><h3><a href="${i.url}">${esc(i.name)}</a></h3><p>${esc(lineText(i))}</p></div><b>${money(i.price*i.qty)}</b>
+      <div class="qty" data-key="${esc(i.key)}">`+(i.type==='product'?`<button type="button" data-d="-1" aria-label="One fewer" ${i.qty<2?'disabled':''}>−</button><output>${i.qty}</output><button type="button" data-d="1" aria-label="One more" ${i.qty>=i.stock?'disabled':''}>+</button>`:'')+
+      `<button type="button" class="link" data-d="0" aria-label="Remove ${esc(i.name)}">Remove</button></div></div>`).join('')+
+    (g.hand?handChoice(g,n):'')+`</section>`).join('')+
+    `</div><aside class="sum" aria-label="Order summary"><h2>Summary</h2>${totals(groups,Cart.total())}<a class="btn wide" href="checkout.html">Go to checkout</a>
+    <p>${groups.length>1?`One payment. Each of the ${groups.length} sellers gets their own order.`:'Your payment is held until you have received what you paid for.'}</p>
+    <p>Items are reserved when you reach payment, not while they are in your cart.</p></aside></div><p class="note" style="margin:0 0 40px">Sample cart: sellers and prices are examples.</p>`;
+}
+$('view').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]'); if(!b) return;
+  const key=b.parentElement.dataset.key, item=Cart.data.items.find(i=>i.key===key), d=+b.dataset.d;
+  Cart.setQty(key,d?item.qty+d:0); draw();
+  $('say').textContent=d?(item.qty===item.stock?(item.kind==='made'?'That is the most you can order at once.':'That is all the seller has in stock.'):''):`${item.name} removed.`;
+  const again=d&&[...document.querySelectorAll('.qty')].find(q=>q.dataset.key===key)?.querySelector(`[data-d="${d}"]:not(:disabled)`);
+  (again||document.querySelector('h1')).focus();
+});
+$('view').addEventListener('change',e=>{
+  const {seller}=e.target.dataset, {value}=e.target; if(!seller) return;
+  Cart.setHand(seller,value); draw();
+  [...document.querySelectorAll('[data-seller]')].find(i=>i.dataset.seller===seller&&i.value===value).focus();
+});
+draw();
+if(Cart.dropped) $('say').textContent='A booking was removed because its time has passed.';
+}
+</script>
+</body>
+</html>

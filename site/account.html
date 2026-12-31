@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Your account | Furniture Market</title>
+<meta name="description" content="Your details, addresses, orders and selling.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:760px;padding-block:28px 64px}
+.page section{margin-top:36px}
+.page h2{font-size:24px;margin-bottom:10px}
+.go{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:24px}
+.go a{display:block;padding:18px;border:1.5px solid var(--blue);border-radius:var(--radius);text-decoration:none}
+.go a:hover{background:var(--blue-pale)}
+.go b{display:block;font-size:19px}
+.go span{color:var(--grey)}
+.rows li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 20px;padding:10px 0;border-top:1px solid var(--line)}
+.rows li:last-child{border-bottom:1px solid var(--line)}
+.rows p{overflow-wrap:anywhere}
+.rows small{display:block;font-size:15px;color:var(--grey)}
+.rows .link+.link{margin-left:18px}
+#askf{display:grid;gap:16px;margin-top:18px}
+#askf label{font-size:16px}
+#askf .acts{margin-top:4px}
+@media(max-width:480px){.go{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="page"><h1 class="small" tabindex="-1" id="h">Your account</h1><p class="status" id="say" role="status"></p><div id="view"></div></div></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><form id="askf"></form></dialog>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const u=Account.user; let run=null;
+const open=()=>Orders.list.filter(o=>Account.owns(o)).filter(o=>o.items.some(i=>!closed(i)&&i.status!=='completed'));
+const text=(id,label,val,attr='')=>`<label for="${id}">${label}<input class="field" id="${id}" value="${esc(val||'')}" ${attr}></label>`;
+const row=(t,small,btns)=>`<li><p>${t}${small?`<small>${small}</small>`:''}</p><span>${btns}</span></li>`;
+const btn=(act,t,about,n='')=>`<button class="link" type="button" data-act="${act}" data-n="${n}" aria-label="${t}: ${esc(about)}">${t}</button>`;
+function draw(){
+  const list=Orders.list.filter(o=>Account.owns(o)), need=list.filter(o=>o.items.some(needsYou)).length, s=u.shop;
+  $('view').innerHTML=`<div class="go"><a href="orders.html"><b>Your orders</b><span>${need?`${need} need${need===1?'s':''} you`:list.length?`${list.length} so far`:'None yet'}</span></a>
+    <a href="messages.html"><b>Messages</b><span>${Chats.count('buyer')?`${Chats.count('buyer')} new`:'With sellers'}</span></a>
+    <a href="${s?.status==='approved'?'seller.html':'sell.html'}" id="shop"><b>${s?.name?esc(s.name):'Sell here'}</b><span>${s?.name?(s.sent?SHOP_STATUS[s.status]:'Not finished'):'Offer furniture or your work'}</span></a></div>
+  <section><h2>Your details</h2><ul class="rows">
+    ${row(esc(u.name),'Name',btn('name','Change','name'))}
+    ${row(esc(u.email),u.newEmail?`Email. Waiting for you to confirm ${esc(u.newEmail)}`:'Email, confirmed',(u.newEmail?btn('opened','Open the link (design preview)','new email'):'')+btn('email','Change','email'))}
+    ${row(u.phone?esc(u.phone):'No phone number yet','Phone, shown to a seller after you pay',btn('phone',u.phone?'Change':'Add','phone'))}
+    ${row('Password','',btn('password','Change','password'))}</ul></section>
+  <section><h2>Your addresses</h2>${u.addresses.length?`<ul class="rows">${u.addresses.map((a,n)=>row(`${esc(a.street)}, ${esc(a.town)}`,[n?'':'Used first',a.label,a.notes].filter(Boolean).map(esc).join('. '),btn('address','Change',a.street,n)+btn('drop','Remove',a.street,n))).join('')}</ul>`:'<p>None saved. Add one to fill in checkout faster.</p>'}
+    <p class="acts"><button class="btn quiet" type="button" data-act="address" data-n="${u.addresses.length}">Add an address</button></p></section>
+  <section><h2>Your data</h2><ul class="rows">${row('Download a copy','Your details, addresses, orders and messages in one file',btn('download','Download','your data'))}${row('Delete your account','',btn('delete','Delete','your account'))}</ul></section>
+  <p class="acts" style="margin-top:36px"><button class="btn" type="button" data-act="out">Sign out</button></p>
+  <p class="note">Sample account, kept in this browser. Nothing is sent anywhere.</p>`;
+}
+const say=t=>{ draw(); $('say').textContent=t; $('h').focus(); };
+const ask=(h,html,yes,fn,danger)=>{ $('askh').textContent=h; $('askf').innerHTML=`${html}<p class="status bad" id="msg" role="alert"></p><div class="acts"><button class="btn${danger?' danger':''}">${yes}</button><button class="btn quiet" type="button" id="no">Go back</button></div>`; run=fn; $('no').onclick=()=>$('ask').close(); $('ask').showModal(); };
+$('askf').onsubmit=e=>{ e.preventDefault(); const r=run(); if(r?.error){ $('msg').textContent=r.error; return; } $('ask').close(); if(r){ Account.save(); say(r); } };
+const v=id=>$(id).value.trim();
+const acts={
+  name:()=>ask('Change your name',text('x','Full name',u.name,'autocomplete="name" maxlength="100" required'),'Save',()=>{ if(v('x').length<2) return {error:'Enter your full name.'}; u.name=v('x'); return 'Your name is changed.'; }),
+  phone:()=>ask('Your phone number',text('x','Phone',u.phone,'type="tel" autocomplete="tel" pattern="[0-9+\\(\\) \\-]{6,20}" title="Use 6 to 20 digits" required'),'Save',()=>{ u.phone=v('x'); return 'Your phone number is saved.'; }),
+  // The old address stays in use until the new one is confirmed, and gets a notice.
+  email:()=>ask('Change your email',text('x','New email','','type="email" autocomplete="email" maxlength="200" required')+passwordField('pw','Your password','current'),'Send a link',()=>{ if(v('x').toLowerCase()===u.email.toLowerCase()) return {error:'That is already your email.'}; u.newEmail=v('x'); return `We have sent a link to ${v('x')}. Until you open it, you sign in with the old email.`; }),
+  opened:()=>{ const taken=Account.find(u.newEmail); if(!taken) u.email=u.newEmail; delete u.newEmail; Account.save(); say(taken?'That email already has an account, so yours is unchanged.':'Your new email is confirmed.'); },
+  password:()=>ask('Change your password',`<input type="hidden" autocomplete="username" value="${esc(u.email)}">`+passwordField('pw','Password now','current')+passwordField('nw','New password','new',`At least ${MIN_PASSWORD} characters. ${NO_REAL}`),'Save',()=>{ const bad=weak($('nw').value,[u.name,u.email]); return bad?{error:bad}:'Your password is changed. You are signed out on other devices.'; }),
+  address:n=>{ const a=u.addresses[n]||{}; ask(u.addresses[n]?'Change this address':'Add an address',text('st','Quarter and landmark',a.street,'autocomplete="street-address" maxlength="200" required')+text('tn','Town or area',a.town,'list="towns" autocomplete="address-level2" maxlength="100" required')+text('lb','Name, optional',a.label,'placeholder="Home, work" maxlength="40"')+text('nt','Getting in, optional',a.notes,'placeholder="Floor, lift, parking" maxlength="200"'),'Save',()=>{ if(!v('st')||!v('tn')) return {error:'Enter the quarter and the town.'}; u.addresses[n]={street:v('st'),town:v('tn'),label:v('lb'),notes:v('nt')}; return 'Your address is saved.'; }); },
+  drop:n=>ask('Remove this address?',`<p>${esc(u.addresses[n].street)}, ${esc(u.addresses[n].town)}. Orders already placed keep it.</p>`,'Remove',()=>{ u.addresses.splice(n,1); return 'The address is removed.'; },true),
+  download(){
+    const {cart,...mine}=u, file=new Blob([JSON.stringify({account:mine,orders:Orders.list.filter(o=>Account.owns(o)),messages:Chats.of('buyer')},null,2)],{type:'application/json'}), a=document.createElement('a');
+    a.href=URL.createObjectURL(file); a.download='furniture-market-my-data.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); $('say').textContent='Your file is ready.';
+  },
+  delete(){
+    const n=open().length;
+    if(n) return ask('You cannot delete it yet',`<p>You have ${n} unfinished ${n===1?'order':'orders'}. Finish or cancel ${n===1?'it':'them'} first, so that no payment is left open.</p>`,'See your orders',()=>{ location.href='orders.html'; });
+    if(u.shop?.sent&&u.shop.status!=='rejected') return ask('Close your shop first','<p>You have a seller account. Ask support to close it, so that buyers and payments are settled first.</p>','OK',()=>{});
+    ask('Delete your account?',`<p>Your name, email, phone and addresses are erased. We keep records of payments for as long as the law says. You cannot undo this.</p>${passwordField('pw','Your password','current')}`,'Delete my account',()=>{ Chats.forget(u.id); Account.remove(); location.replace('index.html'); },true);
+  },
+  out(){ Account.signOut(); location.href='index.html'; }
+};
+$('view').addEventListener('click',e=>{
+  if(e.target.closest('#shop')&&u.shop?.name) localStorage.setItem('fm-seller',u.shop.name);
+  const b=e.target.closest('[data-act]'); if(b) acts[b.dataset.act](+b.dataset.n);
+});
+if(u) draw();
+}
+</script>
+</body>
+</html>

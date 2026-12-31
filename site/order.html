@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Order | Furniture Market</title>
+<meta name="description" content="Follow your order, accept it, cancel it or report a problem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.item{padding-bottom:36px}
+.item+.item{border-top:2px solid var(--ink);padding-top:28px}
+.item>.line{border-top:0;padding-top:0}
+.item .tag{margin-top:8px}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap">
+  <ol class="crumbs" aria-label="You are here" style="padding-top:14px"><li><a href="orders.html">Your orders</a></li></ol>
+  <div id="view"></div>
+</div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><div id="askp"></div><form method="dialog" class="acts"><button class="btn" id="yes" value="yes"></button><button class="btn quiet" value="no" id="no" autofocus></button></form></dialog>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const found=Orders.get(new URLSearchParams(location.search).get('id')), o=Account.owns(found)?found:undefined;
+let act=null;
+const claimBox=(i,n)=>{
+  const c=i.claim; if(!c) return '';
+  const open=i.status==='disputed';
+  return `<div class="claim"><h3>${open?'The problem you reported':'Problem settled'}</h3><p><b>${esc(c.reason)}.</b> ${esc(c.text)}</p><p>You asked for: ${esc(c.want.toLowerCase())}.${c.photos?` ${c.photos} ${c.photos===1?'photo':'photos'} added.`:''}</p>`+
+    (c.refused?`<blockquote><b>${esc(o.seller)}, ${day(c.refused.at)}: no refund</b><br>${esc(c.refused.text)}</blockquote>`:'')+(c.agreed?`<blockquote><b>${esc(o.seller)}, ${day(c.agreed.at)}: agreed</b><br>${esc(c.agreed.text)}${c.agreed.by?`<br>By ${day(c.agreed.by)}.`:''}</blockquote>`:'')+
+    (c.offer?`<blockquote><b>${esc(o.seller)}, ${day(c.offer.at)}</b><br>${esc(c.offer.text)}</blockquote>`:'')+
+    (!open?'':c.support?`<p><b>A support agent is now deciding.</b> ${esc(c.support)} They look at the photos, messages and order record, then tell you both.</p>`
+      :c.offer?`<p class="acts"><button class="btn" data-act="offer" data-n="${n}">Accept ${money(c.offer.amount)} back</button><button class="btn quiet" data-act="support" data-n="${n}">Ask support to decide</button></p>`
+      :c.refused?`<p class="acts"><button class="btn" data-act="support" data-n="${n}">Ask support to decide</button></p>`
+      :c.agreed?`<p>${c.agreed.kind==='return'?'You get your refund when the seller has the item back.':'Tell us when it is done. The money stays frozen until then.'}</p><p class="acts">${c.agreed.kind==='fix'?`<button class="btn" data-act="right" data-n="${n}">It is put right</button>`:''}<button class="btn quiet" data-act="support" data-n="${n}">Ask support to decide</button></p>`
+      :`<p>The seller has until ${day(plus(c.at,ANSWER_DAYS))} to answer. If they do not, a support agent decides.</p>`)+`</div>`;
+};
+const why=i=>{
+  if(i.status==='in_progress') return i.type==='service'?'This can no longer be cancelled, because the work has started.':i.kind==='made'?'This can no longer be cancelled, because the seller has started making it for you.':'This can no longer be cancelled, because it has been sent. You can return it within 15 days of delivery.';
+  if(i.status==='confirmed'&&i.type==='service'&&startsSoon(i)&&starts(i)>Date.now()) return `It starts in less than 24 hours, so cancelling costs half the price.`;
+  if(i.status==='completed'&&Orders.reasons(i).length) return `You can report a fault until ${day(plus(i.hist.fulfilled,FAULT_DAYS))}${i.type==='product'&&i.kind==='stock'&&Date.now()<=plus(i.hist.fulfilled,RETURN_DAYS)?`, or return it for any reason until ${day(plus(i.hist.fulfilled,RETURN_DAYS))}`:''}.`;
+  return closed(i)?i.why||'':'';
+};
+function draw(msg){
+  const back=Orders.refunded(o), talk=Chats.aboutOrder(o);
+  document.title=`Order ${o.id} | Furniture Market`;
+  $('view').innerHTML=`<div class="two" style="padding-top:8px"><div><h1 class="small" tabindex="-1" style="margin-bottom:24px">Order ${esc(o.id)}</h1><p style="margin:-14px 0 14px"><a class="ask" href="${talk.id?chatLink(`id=${esc(talk.id)}`):`chat.html?order=${esc(o.id)}`}">Message the seller${Chats.fresh(talk,'buyer')?`<span class="tag act">${newText(Chats.fresh(talk,'buyer'))}</span>`:''}</a></p><div role="status">${msg?`<p class="good">${msg}</p>`:''}</div>`+
+    o.items.map((i,n)=>{
+      const can=Orders.cancelTerms(o,i), probs=Orders.reasons(i).length, acts=[
+        i.status==='fulfilled'?`<button class="btn" data-act="accept" data-n="${n}">Accept ${i.type==='service'?'the work':'it'}</button>`:'',
+        probs?`<a class="btn quiet" href="problem.html?id=${esc(o.id)}&item=${n}">Report a problem</a>`:'',
+        can?`<button class="btn quiet" data-act="cancel" data-n="${n}">Cancel ${i.type==='service'?'the booking':'this item'}</button>`:''].join('');
+      return `<section class="item"><div class="line"><img src="${esc(i.img)}" width="96" height="96" alt=""><div><h2 style="font-size:21px;margin:0">${esc(i.name)}${i.qty>1?` × ${i.qty}`:''}</h2><p>${esc(lineText(i))}</p>${tag(o,i)}</div><b>${money(cost(i))}</b></div>
+        ${isLate(i)?`<p class="late">${i.type==='service'?'The booked time has passed and the work is not marked done.':`This is late. It was due on ${day(i.due)}.`}</p>`:''}
+        <ol class="track">${steps(o,i).map(([t,d,c])=>`<li class="${c}"><b>${t}</b>${d?`<span>${d}</span>`:''}</li>`).join('')}</ol>
+        ${i.type==='product'&&i.status==='in_progress'?`<p class="cash" style="margin-bottom:10px">Your ${o.hand==='delivery'?'delivery':'collection'} code is <b>${code(o)}</b>. Give it to the seller only when you have the item.</p>`:''}${i.proof?`<p style="margin-bottom:10px">${{code:'Received with your code.',photo:'The seller added a photo of the delivery.',photos:`The carpenter added ${i.proof.photos} ${i.proof.photos===1?'photo':'photos'} of the finished work.`}[i.proof.kind]}${i.proof.note?` “${esc(i.proof.note)}”`:''}</p>`:''}
+        <p class="cash">${moneyLine(i)}</p>${claimBox(i,n)}${acts?`<div class="acts">${acts}</div>`:''}${why(i)?`<p class="why">${why(i)}</p>`:''}</section>`;
+    }).join('')+
+    `</div><aside class="sum" aria-label="Order summary"><h2>Summary</h2>${totals([{seller:o.seller,items:o.items,hand:o.hand,fee:o.fee,total:o.items.reduce((n,i)=>n+cost(i),0)+o.fee}],o.items.reduce((n,i)=>n+cost(i),0)+o.fee,'Total paid')}
+    ${back?`<p><b>Refunded: ${money(back)}</b></p>`:''}<p>Ordered on ${day(o.placed)}.</p>${o.address?`<p>Delivery to ${esc(o.address)}.</p>`:''}</aside></div>`;
+  if(msg){ document.querySelector('h1').focus({preventScroll:true}); scrollTo(0,0); }
+}
+const asks={
+  accept:i=>({h:`Accept the ${i.type==='service'?'work':'item'}?`,p:[`${money(cost(i))} goes to the seller now.`,`You can still report a fault until ${day(plus(i.hist.fulfilled,FAULT_DAYS))}.`],yes:'Accept and pay the seller',no:'Not yet',
+    run:()=>Orders.accept(i)&&'Accepted. The money has been released to the seller.'}),
+  cancel:i=>{ const t=Orders.cancelTerms(o,i); return {h:i.type==='service'?'Cancel this booking?':'Cancel this item?',
+    p:[t.charge?`It starts in less than 24 hours. You get ${money(t.back)} back, and ${money(t.charge)} goes to the carpenter.`:`You get ${money(t.back)} back${t.fee?`, including ${money(t.fee)} for delivery`:''}.`,
+      ...(o.fee&&!t.fee&&i.type==='product'?['The delivery charge stays, because it also covers your other items.']:[]),`The refund goes to your ${PAY[i.pay||'mtn']}. This cannot be undone.`],
+    yes:`Cancel and get ${money(t.back)}`,no:'Keep it',danger:true,run:()=>{ const r=Orders.cancel(o,i); return r&&`Cancelled. ${money(r.back)} is on its way back to your ${PAY[i.pay||'mtn']}.`; }}; },
+  offer:i=>({h:`Accept ${money(i.claim.offer.amount)} back?`,p:[`You keep the item and get ${money(i.claim.offer.amount)}. The other ${money(cost(i)-i.claim.offer.amount)} goes to the seller.`,'This settles the problem.'],yes:'Accept the offer',no:'Not yet',
+    run:()=>{ Orders.takeOffer(i); return `Settled. ${money(i.refund)} is on its way back to your ${PAY[i.pay||'mtn']}.`; }}),
+  right:i=>({h:'Is everything put right?',p:[`The problem is settled and ${money(cost(i))} goes to the seller.`],yes:'Yes, it is put right',no:'Not yet',
+    run:()=>{ Orders.putRight(i); return 'Settled. The money has been released to the seller.'; }}),
+  support:i=>({h:'Ask support to decide?',p:['A support agent looks at both sides and decides. The money stays frozen until then.'],yes:'Ask support',no:'Not yet',
+    run:()=>{ Orders.escalate(i); return 'Sent to support. We will email you their decision.'; }})
+};
+if(!o) $('view').innerHTML='<div class="empty"><h1 class="small">We cannot find this order</h1><p class="acts"><a class="btn" href="orders.html">See your orders</a></p></div>';
+else {
+  draw(new URLSearchParams(location.search).has('sent')?`Your report is sent, and the seller has been told.${o.items.some(i=>i.status==='disputed'&&!i.claim.paidOut)?' The money is on hold.':''}`:'');
+  if(location.search.includes('sent')) history.replaceState(null,'',`?id=${encodeURIComponent(o.id)}`);
+  $('view').addEventListener('click',e=>{
+    const b=e.target.closest('[data-act]'); if(!b) return;
+    act=asks[b.dataset.act](o.items[+b.dataset.n]);
+    $('askh').textContent=act.h; $('askp').innerHTML=act.p.map(t=>`<p>${t}</p>`).join('');
+    $('yes').textContent=act.yes; $('no').textContent=act.no; $('yes').classList.toggle('danger',!!act.danger);
+    $('ask').returnValue=''; $('ask').showModal();
+  });
+  $('ask').addEventListener('close',()=>{ if($('ask').returnValue==='yes'&&act) draw(act.run()||'This changed while you were looking. Please check it again.'); act=null; });
+}
+}
+</script>
+</body>
+</html>

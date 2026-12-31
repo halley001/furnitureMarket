@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Add a listing | Furniture Market</title>
+<meta name="description" content="Add furniture or a service with photos, sizes and prices.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:720px;padding-block:8px 40px}
+form{display:grid;gap:26px;margin-top:22px}
+label,.choice label{font-size:16px}
+.hint{display:block;margin-top:4px}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.unit{position:relative;display:block}
+.unit .field{padding-right:62px}
+.unit i{position:absolute;right:12px;top:0;line-height:48px;font-style:normal;font-weight:400;color:var(--grey)}
+select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
+.pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.pics img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--blue-pale);border-radius:var(--radius)}
+.pics .tag{margin-top:8px}
+.pics .link{margin-right:16px}
+.add{position:relative;display:grid;place-items:center;min-height:120px;border:2px dashed var(--blue);border-radius:var(--radius);color:var(--blue);font-weight:650;font-size:19px;text-align:center;padding:16px}
+.add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.add:focus-within{outline:3px solid var(--yellow);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+.tips{padding:14px 16px;background:var(--blue-pale);border-radius:var(--radius)}
+.tips li{padding:3px 0}
+.ver{display:grid;gap:16px;padding:18px 0 0;border-top:2px solid var(--ink)}
+.ver h2{font-size:21px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gets{min-height:1.5em}
+.card{display:grid;grid-template-columns:minmax(0,240px) 1fr;gap:18px;align-items:start}
+.card img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--blue-pale);border-radius:var(--radius)}
+.card h2,.sect h2{font-size:21px}
+.card p,.sect p{overflow-wrap:anywhere}
+.sect{border-top:1px solid var(--line);padding-top:16px}
+.sect .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sect .top a{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:600}
+@media(min-width:620px){.pics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:480px){.card{grid-template-columns:110px minmax(0,1fr);gap:14px}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="seller.html">Your work</a>
+  <a class="signin" href="listings.html">Listings</a>
+</div></header>
+<main id="main">
+<div class="track-bar"><div class="tape" id="tape" aria-hidden="true"></div></div>
+<div class="wrap"><div class="page">
+  <div class="count"><span id="count"></span><span id="saved" role="status"></span></div>
+  <h1 class="small" id="h" tabindex="-1"></h1>
+  <div id="errs" role="alert"></div>
+  <form id="f" novalidate></form>
+</div></div>
+<div class="bar" id="bar"><div class="wrap"><div class="in" id="nav"></div></div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="listings.js"></script>
+<script>
+{
+let l=Listings.get(new URLSearchParams(location.search).get('id')), d=l&&l.status!=='in_review'?Listings.working(l):null, step='';
+const asked=new URLSearchParams(location.search).get('id'), f=$('f');
+const order=()=>!d?['type']:d.type==='service'?['photos','about','price','check']:['photos','about','size','price','check'];
+const num=v=>v===''||v==null||isNaN(+v)?'':+v;
+const fld=(name,label,val,{unit='',pre=false,hint='',attr=''}={})=>`<label>${label}<span class="unit ${pre?'pre':''}"><input class="field" name="${name}" value="${esc(val??'')}" ${attr}>${unit?`<i>${unit}</i>`:''}</span>${hint?`<span class="hint">${hint}</span>`:''}</label>`;
+const number=(name,label,val,unit,o={})=>fld(name,label,val,{unit,...o,attr:`type="number" inputmode="${o.whole?'numeric':'decimal'}" min="${o.min??0}" step="${o.whole?1:'any'}"`});
+const area=(name,label,val,hint)=>`<label>${label}<textarea class="field" name="${name}" rows="4" maxlength="2000">${esc(val)}</textarea>${hint?`<span class="hint">${hint}</span>`:''}</label>`;
+const pick=(name,legend,opts,cur,type='radio')=>`<fieldset class="choice"><legend>${legend}</legend>${opts.map(([v,t,s])=>`<label><input type="${type}" name="${name}" value="${esc(v)}" ${(type==='radio'?cur===v:cur.includes(v))?'checked':''}><span>${t}${s?`<small>${s}</small>`:''}</span></label>`).join('')}</fieldset>`;
+const select=(name,label,opts,cur)=>`<label>${label}<select class="field" name="${name}"><option value="">Choose</option>${opts.map(([v,t])=>`<option value="${esc(v)}" ${String(cur)===String(v)?'selected':''}>${t}</option>`).join('')}</select></label>`;
+const gets=p=>p>0?`You receive ${money(earns(p))} after commission.`:'';
+const stockField=(v,n)=>d.kind==='made_to_order'?number(`lead${n}`,'Days to make it',v.lead,'days',{whole:true,min:1}):d.kind==='ready_stock'?number(`stock${n}`,'How many you have',v.stock,'',{whole:true}):'';
+
+const screens={
+  type:{h:'What are you adding?',html:()=>`<fieldset class="choice big"><legend class="hint">You can stop at any time and continue later.</legend>
+    <label><input type="radio" name="type" value="product"><span>Furniture<small>Something you have, make to order or sell second-hand</small></span></label>
+    <label><input type="radio" name="type" value="service"><span>Carpenter service<small>A job at the buyer's home for a fixed price</small></span></label></fieldset>`},
+  photos:{h:()=>d.type==='service'?'Show your work':'Add photos',html:()=>`
+    ${d.photos.length?`<ul class="pics">${d.photos.map((p,n)=>`<li><img src="${esc(p.src)}" width="200" height="200" alt="Photo ${n+1}">${n?'':'<span class="tag">Main photo</span>'}${p.small?'<p class="hint">This photo is small and may look blurry.</p>':''}<div>${n?`<button class="link" type="button" data-main="${n}" aria-label="Make photo ${n+1} the main photo">Make main</button>`:''}<button class="link" type="button" data-drop="${n}" aria-label="Remove photo ${n+1}">Remove</button></div></li>`).join('')}</ul>`:''}
+    ${d.photos.length<MAX_PHOTOS?`<label class="add">${d.photos.length?'Add more photos':'Take or choose photos'}<input type="file" id="files" accept="image/*" multiple></label>`:''}
+    <div class="tips"><b>For a good photo</b><ul>${d.type==='service'?'<li>Show finished jobs like this one.</li><li>Leave people and house numbers out.</li>':'<li>Stand back, so the whole piece is in the picture.</li><li>Use daylight and clear away other things.</li><li>Add a close-up of the wood, joints and any damage.</li>'}<li>Use your own photos, not ones from a catalogue.</li></ul></div>
+    <p class="hint">Up to ${MAX_PHOTOS}. In this preview your photos stay on your device.</p>`},
+  about:{h:()=>d.type==='service'?'What is the job?':'What is it?',html:()=>
+    fld('title','Name',d.title,{hint:d.type==='service'?'For example: Door fitting':'For example: Oak bookshelf with five shelves',attr:'maxlength="80"'})+
+    select('category','Category',CATEGORIES[d.type].map(c=>[c,c]),d.category)+
+    (d.type==='product'?pick('kind','How do you sell it?',[['ready_stock','I have it now',''],['made_to_order','I make it to order',''],['pre_owned','It is second-hand','']],d.kind)+
+      (d.kind==='pre_owned'?pick('condition','Condition',Object.entries(CONDITIONS),d.condition):''):'')+
+    area('text','Description',d.text,d.type==='service'?'What you do, step by step.':'What it is made of, how it is finished, and anything a buyer should know.')+
+    (d.type==='service'?area('included','What is included?',d.included,'')+area('excluded','What is not included? Optional',d.excluded,''):''),
+    read:g=>{ d.title=g('title'); d.category=g('category'); d.text=g('text'); if(d.type==='service'){ d.included=g('included'); d.excluded=g('excluded'); } else { d.kind=g('kind'); d.condition=d.kind==='pre_owned'?g('condition'):''; } }},
+  size:{h:'Size and material',html:()=>{ const v=d.versions[0]; return `<div><div class="trio">${number('w0','Width',v.w,'cm')}${number('d0','Depth',v.d,'cm')}${number('h0','Height',v.h,'cm')}</div><p class="hint">Measure the widest points, handles included. Buyers use this to check that it fits.</p></div>
+    ${number('kg0','Weight',v.kg,'kg',{hint:'A good guess is fine. It helps to plan the delivery.'})}
+    ${pick('materials','Made of',MATERIALS.map(m=>[m,m]),d.materials,'checkbox')}
+    ${pick('assembly','Does the buyer have to put it together?',[['no','No'],['yes','Yes']],d.assembly)}`; },
+    read:(g,all)=>{ size(d.versions[0],g,0); d.materials=all('materials'); d.assembly=g('assembly'); }},
+  price:{h:()=>d.type==='service'?'Price, time and place':'Price'+(d.kind==='made_to_order'?' and time':d.kind==='ready_stock'?' and stock':''),html:()=>d.type==='service'
+    ?`<div>${number('price','Fixed price',d.price,'FCFA',{whole:true})}<p class="hint gets" data-gets="price">${gets(d.price)}</p></div>${select('minutes','How long does it take?',Object.entries(DURATIONS),d.minutes)}
+      ${pick('areas','Where do you do this job?',AREAS.map(a=>[a,a]),d.areas,'checkbox')}<p class="tips">Buyers can book when you are free in your working hours: Monday to Saturday, 08:00 to 17:00.</p>`
+    :d.versions.map((v,n)=>`<div class="${d.versions.length>1?'ver':''}" style="${d.versions.length>1?'':'display:grid;gap:16px'}">${d.versions.length>1?`<h2>${n?`Version ${n+1}`:'Main version'}${n?`<button class="link" type="button" data-cut="${n}" aria-label="Remove version ${n+1}">Remove</button>`:''}</h2>${fld(`name${n}`,'Name, optional',v.name,{hint:'For example a colour. If empty, buyers see the size.',attr:'maxlength="40"'})}`:''}
+        ${n?`<div class="trio">${number(`w${n}`,'Width',v.w,'cm')}${number(`d${n}`,'Depth',v.d,'cm')}${number(`h${n}`,'Height',v.h,'cm')}</div>${number(`kg${n}`,'Weight',v.kg,'kg')}`:''}
+        <div class="${stockField(v,n)?'duo':''}">${number(`price${n}`,'Price',v.price,'FCFA',{whole:true})}${stockField(v,n)}</div><p class="hint gets" data-gets="price${n}">${gets(v.price)}</p></div>`).join('')+
+      (d.kind==='pre_owned'?'<p class="tips">A second-hand piece is one of a kind, so it is sold once and then leaves the site.</p>':'<div><button class="btn quiet" type="button" id="more">Add another size or colour</button></div>')+
+      '<p class="tips">Buyers also pay for delivery: '+(DELIVERY[seller]?deliveryText(seller):'a price you set')+'. They can collect it free in '+HOME[seller]+'. This comes from your delivery settings.</p>',
+    read:(g,all)=>{ if(d.type==='service'){ d.price=num(g('price')); d.minutes=num(g('minutes')); d.areas=all('areas'); return; }
+      d.versions.forEach((v,n)=>{ if(d.versions.length>1) v.name=g(`name${n}`); if(n) size(v,g,n); v.price=num(g(`price${n}`)); if(d.kind==='made_to_order') v.lead=num(g(`lead${n}`)); if(d.kind==='ready_stock') v.stock=num(g(`stock${n}`)); }); }},
+  check:{h:'Check your listing',html:()=>{
+    const facts=x=>`<dl class="facts">${x.filter(([,v])=>v).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`, sect=(s,t,b)=>`<section class="sect"><div class="top"><h2>${t}</h2><a href="#${s}" aria-label="Change: ${t}">Change</a></div>${b}</section>`, v=d.versions?.[0];
+    return `<div class="card">${d.photos[0]?`<img src="${esc(d.photos[0].src)}" width="240" height="240" alt="Main photo">`:''}<div><p class="hint">This is what buyers see first</p><h2>${esc(d.title||'No name yet')}</h2><p class="hint">${d.type==='service'?`${DURATIONS[d.minutes]||''}`:[KINDS[d.kind],sizeText(v)].filter(Boolean).join(', ')}</p><p class="price">${priceText(d)}</p></div></div>
+      ${sect('photos','Photos',`<p>${d.photos.length} ${d.photos.length===1?'photo':'photos'}</p>`)}
+      ${sect('about','Description',facts([['Category',d.category],['Condition',CONDITIONS[d.condition]],['About',d.text],['Included',d.included],['Not included',d.excluded]]))}
+      ${d.type==='service'?sect('price','Price, time and place',facts([['Price',d.price?money(d.price):''],['Time',DURATIONS[d.minutes]],['Where',d.areas.length?areasText(d.areas):'']]))
+        :sect('size','Size and material',facts([['Size',sizeText(v)],['Weight',v.kg?`${v.kg} kg`:''],['Made of',d.materials.join(', ')],['Assembly',d.assembly==='yes'?'The buyer puts it together':d.assembly?'Arrives in one piece':'']]))+
+         sect('price','Price',facts(d.versions.map((x,n)=>[d.versions.length>1?esc(versionName(x)):'Price',[x.price?money(x.price):'',d.kind==='made_to_order'&&x.lead?`${x.lead} days to make`:d.kind==='ready_stock'&&x.stock!==''&&x.stock!=null?`${x.stock} available`:''].filter(Boolean).join(', ')])))}
+      ${l.status==='draft'?'<label class="tick"><input type="checkbox" id="own"><span>I can sell this, and the photos are my own.</span></label>':'<p class="tips">Orders you already have keep the old price and details.</p>'}`; }}
+};
+function size(v,g,n){ v.w=num(g(`w${n}`)); v.d=num(g(`d${n}`)); v.h=num(g(`h${n}`)); v.kg=num(g(`kg${n}`)); }
+function read(){
+  if(!d||!screens[step].read) return;
+  const fd=new FormData(f); screens[step].read(k=>fd.get(k)??'',k=>fd.getAll(k));
+  if(d.kind==='pre_owned'){ d.versions.length=1; d.versions[0].stock=1; }
+}
+const keep=()=>{ $('saved').textContent=Listings.save()?'Saved':'No room left in this browser. Remove a photo.'; };
+function showErrors(list){ $('errs').innerHTML=list.length?`<div class="errs" style="margin-top:16px"><ul>${list.map(([s,t])=>`<li>${s===step?esc(t):`<a href="#${s}">${esc(t)}</a>`}</li>`).join('')}</ul></div>`:''; if(list.length) scrollTo(0,0); }
+function draw(focus){
+  const all=order(), n=all.indexOf(step), s=screens[step], live=l&&l.status!=='draft';
+  $('h').textContent=typeof s.h==='function'?s.h():s.h;
+  document.title=`${$('h').textContent} | Furniture Market`;
+  $('count').textContent=d?`Step ${n+1} of ${all.length}`:'Add a listing';
+  $('tape').style.width=d?`${(n+1)/all.length*100}%`:'10%';
+  f.innerHTML=s.html(); $('errs').innerHTML='';
+  if(step==='check'){ const m=missing(d); if(m.length) showErrors(m); }
+  $('nav').innerHTML=`<button class="btn" form="f">${!d?'Continue':step==='check'?(live?'Save changes':Account.sells(seller)?'Send for checking':'Keep as a draft'):'Next'}</button>${n>0?`<a class="btn quiet" href="#${all[n-1]}">Back</a>`:'<a class="btn quiet" href="listings.html">Your listings</a>'}`;
+  if(focus){ scrollTo(0,0); $('h').focus({preventScroll:true}); }
+}
+function go(focus=true){ const want=location.hash.slice(1), all=order(); step=all.includes(want)?want:all[0]; draw(focus); }
+async function addPhotos(files){
+  const bad=[]; let over=false;
+  for(const file of files){
+    if(d.photos.length>=MAX_PHOTOS){ over=true; break; }
+    try{
+      const b=await createImageBitmap(file), k=Math.min(1,640/Math.max(b.width,b.height)), c=document.createElement('canvas');
+      c.width=Math.round(b.width*k); c.height=Math.round(b.height*k);
+      const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(b,0,0,c.width,c.height);
+      d.photos.push({src:c.toDataURL('image/jpeg',.8),alt:'',small:Math.max(b.width,b.height)<800});
+    }catch{ bad.push(file.name); }
+  }
+  keep(); draw();
+  const m=[...bad.map(n=>['photos',`${n} cannot be opened. Try a JPG or PNG photo.`]),...(over?[['photos',`You can add up to ${MAX_PHOTOS} photos.`]]:[])];
+  if(m.length) showErrors(m); else $('files')?.focus();
+}
+if(asked&&!d){
+  $('h').textContent=l?'This listing is being checked':'We cannot find this listing';
+  f.innerHTML=`<p>${l?'You can change it once we have checked it.':''}</p>`; $('nav').innerHTML='<a class="btn" href="listings.html">Your listings</a>'; $('tape').style.width='100%';
+} else {
+  f.addEventListener('input',e=>{
+    if(e.target.type==='file'||!d||step==='check') return;
+    read(); keep();
+    const g=f.querySelector(`[data-gets="${e.target.name}"]`); if(g) g.textContent=gets(num(e.target.value));
+    if(e.target.name==='kind'){ draw(); f.querySelector(`[value="${e.target.value}"]`).focus(); }
+  });
+  f.addEventListener('change',e=>{ if(e.target.id==='files') addPhotos([...e.target.files]); });
+  f.addEventListener('click',e=>{
+    const b=e.target.closest('button'); if(!b) return;
+    const t=b.dataset;
+    if(t.main) d.photos.unshift(...d.photos.splice(+t.main,1));
+    else if(t.drop) d.photos.splice(+t.drop,1);
+    else if(t.cut) d.versions.splice(+t.cut,1);
+    else if(b.id==='more'){ const {w,d:dp,h,kg,lead}=d.versions[0]; d.versions.push({w,d:dp,h,kg,lead}); }
+    else return;
+    keep(); draw();
+    if(b.id==='more') f.querySelector(`[name="name${d.versions.length-1}"]`).focus(); else $('h').focus({preventScroll:true});
+  });
+  f.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(!d){
+      const t=new FormData(f).get('type'); if(!t){ showErrors([['type','Choose furniture or a service.']]); return; }
+      l=Listings.create(t); d=l.data; history.replaceState(null,'',`?id=${l.id}`); go(); return;
+    }
+    read(); keep();
+    const m=missing(d).filter(([s])=>step==='check'||s===step);
+    if(step==='check'&&l.status==='draft'&&!$('own').checked) m.push(['check','Tick the box to say you can sell this.']);
+    if(m.length){ showErrors(m); return; }
+    if(step!=='check'){ location.hash=order()[order().indexOf(step)+1]; return; }
+    const live=l.status!=='draft';
+    if(!live&&!Account.sells(seller)){ location.replace('listings.html?done=draft'); return; }
+    if(Listings.finish(l)) location.replace(`listings.html?done=${live?'saved':'sent'}`); else keep();
+  });
+  addEventListener('hashchange',()=>go());
+  go(false);
+}
+}
+</script>
+</body>
+</html>

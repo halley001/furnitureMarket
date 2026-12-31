@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Start selling | Furniture Market</title>
+<meta name="description" content="Apply to sell furniture or your work as a carpenter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:720px;padding-block:8px 40px}
+.page form{display:grid;gap:26px;margin-top:22px}
+.page label{font-size:16px}
+.page .big label{font-size:19px}
+.hint{display:block;margin-top:4px}
+select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
+.need{margin-top:24px}
+.need li,.checks li{padding:14px 0;border-top:1px solid var(--line)}
+.need b,.checks b{display:block;font-size:19px}
+.need p,.checks p{color:var(--grey)}
+.checks{margin-top:26px}
+.checks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start}
+.provider{padding:22px;border:2px dashed #858c9b;border-radius:var(--radius)}
+.provider ul{margin-top:10px;list-style:disc;padding-left:20px}
+.provider p{margin-top:12px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="track-bar"><div class="tape" id="tape" aria-hidden="true"></div></div>
+<div class="wrap"><div class="page">
+  <div class="count"><span id="count"></span></div>
+  <h1 class="small" id="h" tabindex="-1"></h1>
+  <div id="errs" role="alert"></div>
+  <form id="f" novalidate></form>
+  <div id="preview"></div>
+</div></div>
+<div class="bar"><div class="wrap"><div class="in" id="nav"></div></div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script>
+{
+const u=Account.user, f=$('f'), STEPS=['kind','shop','identity','payout'];
+const s=u?(u.shop||{kind:'',name:'',town:'',areas:[],text:'',status:'pending',check:'',payout:false,sent:false}):null;
+const keep=()=>{ u.shop=s; Account.save(); if(s.name){ localStorage.setItem('fm-seller',s.name); Account.shops(); } };
+const names=['Sample Workshop','Sample Joinery','Sample Beds','Sample Carpentry','Sample Repairs'];
+const missing=k=>({
+  kind:()=>s.kind?[]:['Choose one.'],
+  shop:()=>[letters(s.name)<3&&'Write a shop name of at least 3 letters.',
+    (names.some(n=>n.toLowerCase()===s.name.trim().toLowerCase())||Account.db.users.some(x=>x!==u&&x.id!==u.id&&x.shop?.name?.toLowerCase()===s.name.trim().toLowerCase()))&&'Another seller uses this name. Choose a different one.',
+    !s.town&&'Choose where you work from.',!s.areas.length&&'Choose at least one area.',letters(s.text)<20&&'Say what you do in at least 20 letters.'].filter(Boolean),
+  identity:()=>s.check?[]:['Do the identity check first.'], payout:()=>s.payout?[]:['Add your payout details first.']
+}[k]());
+const PAPERS={individual:['Your national identity card or passport','A photo of your face, taken with your phone'],business:['The registration number and papers of the business','The national identity card or passport of an owner','The names of the main owners']};
+const provider=(title,list,text)=>`<div class="provider"><h2 style="font-size:21px">${title}</h2><ul>${list.map(x=>`<li>${x}</li>`).join('')}</ul><p>${text}</p></div>`;
+const screens={
+  kind:{h:'Who is selling?',html:()=>`<fieldset class="choice big"><legend class="hint">This decides which papers are checked.</legend>
+    <label><input type="radio" name="kind" value="individual" ${s.kind==='individual'?'checked':''}><span>I sell as a person<small>A carpenter working alone, without a registered business</small></span></label>
+    <label><input type="radio" name="kind" value="business" ${s.kind==='business'?'checked':''}><span>I sell as a business<small>A registered workshop, shop or company</small></span></label></fieldset>`,
+    read:g=>{ if(s.kind!==g.get('kind')){ s.check=''; s.payout=false; } s.kind=g.get('kind')||''; }},
+  shop:{h:'What buyers see',html:()=>`<label>Shop name<input class="field" name="name" maxlength="60" value="${esc(s.name)}"><span class="hint">Your own name is fine.</span></label>
+    <label>Where do you work from?<select class="field" name="town"><option value="">Choose</option>${PLACES.map(p=>`<option ${s.town===p?'selected':''}>${p}</option>`).join('')}</select><span class="hint">Choose the nearest town. Buyers do not see your address.</span></label>
+    <fieldset class="choice"><legend>Where do you deliver or do jobs?</legend>${PLACES.map(p=>`<label><input type="checkbox" name="areas" value="${p}" ${s.areas.includes(p)?'checked':''}><span>${p}</span></label>`).join('')}</fieldset>
+    <label>What do you do?<textarea class="field" name="text" rows="4" maxlength="1000">${esc(s.text)}</textarea><span class="hint">What you make or repair, and how long you have done it.</span></label>`,
+    read:g=>{ s.name=g.get('name').trim(); s.town=g.get('town'); s.areas=g.getAll('areas'); s.text=g.get('text'); }},
+  identity:{h:'Identity check',html:()=>s.check?'<p class="cash">Your papers are sent. You will get an email with the result.</p>':`<p>Buyers trust sellers we have checked. A specialist company does this for us.</p>
+    ${provider('The checking company’s secure form goes here',PAPERS[s.kind||'individual'],'Your papers stay with that company. We only learn if the check passed.')}
+    <div><button class="btn quiet" type="button" data-act="check">Design preview: papers sent</button></div>`},
+  payout:{h:'Where we pay you',html:()=>s.payout?'<p class="cash">Your payout details are with the payment provider.</p>':`<p>You are paid when the buyer accepts, or three days after they receive the item or the job is done.</p>
+    ${provider('The payment provider’s secure form goes here',[s.kind==='business'?'A mobile money or bank account of the business':'An MTN Mobile Money, Orange Money or bank account in your own name','Your tax details, if the law asks for them'],'This site never asks for your PIN.')}
+    <div><button class="btn quiet" type="button" data-act="payout">Design preview: details added</button></div>`}
+};
+let step='';
+const errors=list=>{ $('errs').innerHTML=list.length?`<div class="errs" style="margin-top:16px"><ul>${list.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></div>`:''; if(list.length) scrollTo(0,0); };
+function intro(){
+  $('h').textContent='Sell on Furniture Market'; $('count').textContent='Four short steps'; $('tape').style.width='100%';
+  f.innerHTML=`<p>List furniture, offer your work, or both. Listing is free, and you pay commission only when you sell.</p><ul class="need" style="margin-top:0"><li><b>1. Who is selling</b><p>You as a person, or your business.</p></li><li><b>2. What buyers see</b><p>Your shop name, area and what you do.</p></li><li><b>3. Identity check</b><p>Have your identity card or passport ready, and the registration papers of a business.</p></li><li><b>4. Where we pay you</b><p>A mobile money or bank account in your name or the name of the business.</p></li></ul><p>Then one of our team looks at it. You can prepare listings while you wait.</p>`;
+  $('nav').innerHTML=u?'<a class="btn" href="#kind">Start</a>':`<a class="btn" href="sign-in.html?next=sell.html#new">Create an account</a><a class="btn quiet" href="sign-in.html?next=sell.html">Sign in</a>`;
+}
+function status(){
+  const [h,lead]={pending:s.check==='inconclusive'?['We need one more paper','Your listings are kept.']:['We are checking your details','We email you when it is done. You can prepare listings now.'],approved:['You can sell now','Buyers can find your listings once each one is checked.'],
+    rejected:['We could not approve you','You can still buy here.'],suspended:['Your shop is suspended','Buyers cannot see your listings, and payouts are paused. Finish the orders you already have; support helps you with them.']}[s.status];
+  const tag=(t,c)=>`<span class="tag ${c}">${t}</span>`, wait=tag('Waiting','off'), ok=tag('Done','');
+  $('h').textContent=h; $('count').textContent=s.name; $('tape').style.width='100%';
+  f.innerHTML=`<p>${lead}</p>${s.reason?`<p class="claim" style="margin:0"><b>${s.status==='pending'?'What we need':'The reason'}:</b> ${esc(s.reason)}</p>`:''}
+    <ul class="checks" style="margin-top:0"><li><div><b>Your details</b><p>${s.kind==='business'?'Business':'Person'}, ${esc(s.town)}</p></div>${ok}</li>
+    <li><div><b>Identity check</b><p>By the checking company</p></div>${{pending:wait,passed:ok,inconclusive:tag('One more paper','act'),failed:tag('Not passed','red')}[s.check]}</li>
+    <li><div><b>Payout details</b><p>With the payment provider</p></div>${ok}</li>
+    <li><div><b>Our decision</b><p>A person looks at every new seller</p></div>${s.status==='pending'?wait:tag(SHOP_STATUS[s.status],{approved:'',rejected:'red',suspended:'red'}[s.status])}</li></ul>`;
+  $('nav').innerHTML=s.status==='approved'?'<a class="btn" href="listing-edit.html">Add a listing</a><a class="btn quiet" href="seller.html">Your work</a>'
+    :s.status==='pending'?(s.check==='inconclusive'?'<button class="btn" type="button" data-act="more">Add the paper</button>':'')+'<a class="btn'+(s.check==='inconclusive'?' quiet':'')+'" href="listings.html">Prepare listings</a>'
+    :s.status==='suspended'?'<a class="btn" href="seller.html">Your orders to finish</a>':'<a class="btn" href="account.html">Your account</a>';
+  const b=(a,t)=>`<button class="btn quiet" type="button" data-act="${a}">${t}</button>`;
+  $('preview').innerHTML=`<div class="try"><b>Design preview: what should our team decide?</b><p class="acts" style="margin-top:12px">${s.status==='approved'?b('suspend','Suspend'):b('approve',s.status==='suspended'?'Reinstate':'Approve')}${s.status==='pending'?b('unclear','Ask for a paper')+b('reject','Reject'):''}</p></div>`;
+}
+function draw(focus){
+  $('errs').innerHTML=''; $('preview').innerHTML='';
+  const want=location.hash.slice(1);
+  if(!u||(!STEPS.includes(want)&&!s.sent&&!s.kind)) { step=''; intro(); }
+  else if(s.sent){ step=''; status(); }
+  else{
+    // Go to the step asked for, but not past one that is unfinished.
+    const first=STEPS.findIndex(k=>missing(k).length), n=Math.min(STEPS.includes(want)?STEPS.indexOf(want):first<0?3:first,first<0?3:first);
+    step=STEPS[n]; $('h').textContent=screens[step].h; $('count').textContent=`Step ${n+1} of 4`; $('tape').style.width=`${(n+1)*25}%`;
+    f.innerHTML=screens[step].html();
+    $('nav').innerHTML=`<button class="btn" form="f">${n===3?'Send':'Next'}</button>${n?`<a class="btn quiet" href="#${STEPS[n-1]}">Back</a>`:'<a class="btn quiet" href="account.html">Your account</a>'}`;
+  }
+  document.title=`${$('h').textContent} | Furniture Market`;
+  if(focus){ scrollTo(0,0); $('h').focus({preventScroll:true}); }
+}
+f.addEventListener('submit',e=>{
+  e.preventDefault(); if(!step) return;
+  screens[step].read?.(new FormData(f));
+  const m=missing(step); if(m.length) return errors(m);
+  keep();
+  if(step==='payout'){ s.sent=true; keep(); history.replaceState(null,'','sell.html'); draw(true); }
+  else location.hash=STEPS[STEPS.indexOf(step)+1];
+});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-act]')?.dataset.act; if(!a) return;
+  if(a==='check') s.check='pending';
+  if(a==='payout') s.payout=true;
+  if(a==='more'){ s.check='pending'; delete s.reason; }
+  if(a==='approve'){ s.status='approved'; s.check='passed'; delete s.reason; }
+  if(a==='unclear'){ s.check='inconclusive'; s.reason='The photo of your identity card is not sharp enough to read. Please send a new one.'; }
+  if(a==='reject'){ s.status='rejected'; s.check='failed'; s.reason='The name on the papers is not the name on the mobile money account.'; }
+  if(a==='suspend'){ s.status='suspended'; s.reason='Several buyers reported that orders did not arrive.'; }
+  keep(); draw(true);
+});
+addEventListener('hashchange',()=>draw(true));
+if(s?.name) localStorage.setItem('fm-seller',s.name);
+draw();
+}
+</script>
+</body>
+</html>

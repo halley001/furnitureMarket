@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Furniture Market</title>
+<meta name="description" content="Buy furniture and book carpenters. Your payment is held until you have received what you paid for.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.hero{display:grid;grid-template-columns:1.08fr 1fr;background:var(--blue);color:var(--white)}
+.hero-text{padding:clamp(40px,6vw,96px) max(16px,4vw) clamp(40px,6vw,88px) max(16px,4vw,calc((100cqw - 1240px)/2 + 4vw));align-self:center}
+.hero p{font-size:19px;max-width:32em;margin:20px 0 30px}
+.hero>img{width:100%;height:100%;min-height:340px;max-height:660px;object-fit:cover;object-position:38% 60%}
+form{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;background:var(--white);color:var(--ink);padding:12px;border-radius:var(--radius)}
+form .btn{align-self:stretch;min-height:56px}
+.cats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:34px}
+.cats a{display:flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid var(--blue);border-radius:var(--radius);color:var(--blue);font-weight:600;text-decoration:none}
+.cats a:hover{background:var(--blue);color:var(--white)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px 22px}
+.cards a{text-decoration:none;display:block}
+.cards img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--blue-pale);border-radius:var(--radius);margin-bottom:14px}
+.cards a:hover h3{text-decoration:underline;text-underline-offset:4px}
+.cards p{color:var(--grey);font-size:16px}
+.cards .price{color:var(--ink);font-weight:700;font-size:19px;margin-top:6px}
+.services{background:var(--blue-pale)}
+.split{display:grid;grid-template-columns:1fr 1.25fr;gap:clamp(28px,5vw,72px);align-items:center}
+.split>img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%;border-radius:var(--radius)}
+.jobs{margin:26px 0 30px;border-top:2px solid var(--ink)}
+.jobs li{padding:17px 0;border-bottom:1px solid #b3bee3}
+.jobs p,.lead{color:#3c4250}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:36px}
+.steps li{padding:26px 22px 0 0;border-top:6px solid var(--blue);position:relative}
+.steps li:nth-child(n+3){border-color:var(--yellow)}
+.steps li::before{content:"";position:absolute;top:-13px;left:0;width:20px;height:20px;border-radius:50%;background:var(--white);border:6px solid var(--ink)}
+.steps p{color:var(--grey);margin-top:6px}
+.sell{background:var(--blue-deep);color:var(--white)}
+.sell .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:28px clamp(28px,6vw,90px);align-items:center}
+.sell p{margin:16px 0 28px;font-size:19px;max-width:34em}
+.sell li{padding:15px 0;border-top:1px solid #5468b3}
+.sell li:last-child{border-bottom:1px solid #5468b3}
+.sell strong{display:block;font-size:19px}
+.faq{display:grid;grid-template-columns:1fr 1.7fr;gap:28px clamp(28px,6vw,90px)}
+@media(max-width:960px){
+  .cards,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .steps{row-gap:44px}
+  .hero form{grid-template-columns:1fr}
+}
+@media(max-width:680px){
+  .hero,.split,.sell .wrap,.faq{grid-template-columns:minmax(0,1fr)}
+  .hero>img{height:300px;min-height:0;order:-1}
+  .split>img{aspect-ratio:4/3}
+  .cards{gap:26px 14px}
+  .steps{grid-template-columns:minmax(0,1fr);row-gap:0;padding-left:10px}
+  .steps li{border-top:0;border-left:6px solid var(--blue);padding:0 0 30px 28px}
+  .steps li:last-child{padding-bottom:0}
+  .steps li::before{top:0;left:-19px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="#top">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="#furniture">Furniture</a><a href="#services">Carpenter services</a><a href="#how">How it works</a><a class="phone" href="#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+
+<main id="main">
+<section class="hero" id="top">
+  <div class="hero-text">
+    <h1>Furniture, and the carpenters who make it</h1>
+    <p>Buy a finished piece, have one made to order, or book a carpenter for a job at home. Your payment is held until you have received what you paid for.</p>
+    <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+    <form action="search.html" role="search">
+      <label for="q">What do you need?<input id="q" name="q" type="search" placeholder="Wardrobe, assembly, repair"></label>
+      <label for="place">Where?<input id="place" name="place" list="towns" autocomplete="off" placeholder="Town or area"></label>
+      <button class="btn">Search</button>
+    </form>
+  </div>
+  <img src="../img/products/beds/bed-dark-mahogany-panelled-40.jpg" width="728" height="728" alt="Panelled dark mahogany bed with matching bedside tables and dresser">
+</section>
+<div class="tape" aria-hidden="true"></div>
+
+<section class="sec" id="furniture"><div class="wrap">
+  <div class="head"><h2>Find furniture that fits</h2><p>Every listing shows its size and whether it can reach you.</p></div>
+  <ul class="cats" aria-label="Categories">
+    <li><a href="search.html?cat=Beds">Beds</a></li><li><a href="search.html?cat=Kids+and+bunk+beds">Kids and bunk beds</a></li><li><a href="search.html?cat=Wardrobes">Wardrobes</a></li><li><a href="search.html?cat=Dressers">Dressers</a></li><li><a href="search.html?cat=Dining+sets">Dining sets</a></li><li><a href="search.html?cat=Coffee+tables">Coffee tables</a></li><li><a href="search.html?cat=TV+units">TV units</a></li><li><a href="search.html?cat=Kitchens">Kitchens</a></li><li><a href="search.html?cat=Shelves">Shelves</a></li><li><a href="search.html?cat=Shoe+racks">Shoe racks</a></li><li><a href="search.html?cat=Doors">Doors</a></li>
+  </ul>
+  <ul class="cards">
+    <li><a href="product.html?id=L-3"><img loading="lazy" src="../img/products/wardrobes/wardrobe-three-door-mirror-mahogany-38.jpg" alt="Three-door wooden wardrobe with a central mirror"><h3>Three-door wardrobe with mirror</h3><p>Made to order, 150 × 60 × 210 cm</p><p class="price">280,000&nbsp;FCFA</p></a></li>
+    <li><a href="product.html?id=L-5"><img loading="lazy" src="../img/products/coffee-tables/coffee-table-square-two-tier-34.jpg" alt="Square two-tier wooden coffee table"><h3>Square two-tier coffee table</h3><p>In stock, 120 × 120 × 40 cm</p><p class="price">85,000&nbsp;FCFA</p></a></li>
+    <li><a href="product.html?id=L-4"><img loading="lazy" src="../img/products/dining-sets/dining-set-dark-wood-eight-chairs-33.jpg" alt="Dark wooden dining table with eight chairs"><h3>Dining table with eight chairs</h3><p>Made to order, 220 × 100 × 76 cm</p><p class="price">450,000&nbsp;FCFA</p></a></li>
+    <li><a href="product.html?id=L-6"><img loading="lazy" src="../img/products/kids-and-bunk-beds/cot-bed-upholstered-wood-25.jpg" alt="Wooden child's bed with upholstered ends"><h3>Child's bed with padded ends</h3><p>In stock, 160 × 80 × 95 cm</p><p class="price">110,000&nbsp;FCFA</p></a></li>
+  </ul>
+  <p class="acts"><a class="btn" href="search.html?type=product">See all furniture</a></p>
+  <p class="note">Sample listings: sizes and prices are examples.</p>
+</div></section>
+
+<section class="sec services" id="services"><div class="wrap split">
+  <img loading="lazy" src="../img/products/kitchens/kitchen-cabinet-set-honey-wood-41.jpg" alt="Wooden kitchen cabinets being fitted in a new room">
+  <div>
+    <h2>Book a carpenter for the job</h2>
+    <p class="lead">Fixed prices, agreed before you pay. Enter your address, see who works there and pick a free time.</p>
+    <ul class="jobs">
+      <li><h3><a href="search.html?cat=Assembly">Assembly</a></h3><p>Flat-pack and large pieces, put together where they will stand.</p></li>
+      <li><h3><a href="search.html?cat=Door+fitting">Door fitting</a></h3><p>A new door hung, or a sticking one put right.</p></li>
+      <li><h3><a href="search.html?cat=Furniture+repair">Furniture repair</a></h3><p>Loose joints, broken slats, worn hinges and drawers.</p></li>
+    </ul>
+    <a class="btn" href="search.html?type=service">Find a carpenter</a>
+  </div>
+</div></section>
+
+<section class="sec" id="how"><div class="wrap">
+  <h2>Your money waits until the work is done</h2>
+  <p class="lead">The carpenter knows you have paid. You know they are not paid yet.</p>
+  <ol class="steps">
+    <li><h3>You pay</h3><p>One payment by mobile money or card, even if you buy from several sellers.</p></li>
+    <li><h3>We hold it</h3><p>A licensed payment provider keeps the money safe.</p></li>
+    <li><h3>You receive it</h3><p>The piece is delivered, or the job is marked done with photos.</p></li>
+    <li><h3>The seller is paid</h3><p>When you accept, or after three days if you report no problem.</p></li>
+  </ol>
+  <p class="key">Something wrong? Report it and the money stays frozen until it is settled.</p>
+</div></section>
+
+<section class="sec sell" id="sell"><div class="wrap">
+  <div>
+    <h2>Are you a carpenter?</h2>
+    <p>Show your work, sell what you make and fill your week with booked jobs. You can do all of it from your phone.</p>
+    <a class="btn" href="sell.html">Start selling</a>
+    <p style="font-size:17px;margin:14px 0 0">Already selling? <a href="seller.html" style="display:inline-flex;align-items:center;min-height:44px">Open your work</a></p>
+  </div>
+  <ul>
+    <li><strong>No listing fee</strong>You pay commission only when you sell.</li>
+    <li><strong>Your own hours</strong>Choose when and where you work.</li>
+    <li><strong>Payment secured first</strong>The buyer has paid before you start, and the money is held until the work is done.</li>
+  </ul>
+</div></section>
+
+<section class="sec"><div class="wrap faq">
+  <h2>Good to know</h2>
+  <div>
+    <details open><summary>Who delivers the furniture?</summary><p>The seller does, or you collect it. You see the delivery cost for your address before you pay.</p></details>
+    <details><summary>Where do you deliver?</summary><p>Across the South West Region, and many sellers deliver to the rest of Cameroon. Enter your town to see who can reach you and what it costs.</p></details>
+    <details><summary>How can I pay?</summary><p>With MTN Mobile Money, Orange Money or a card. You confirm a mobile money payment on your own phone. We never ask for your PIN.</p></details>
+    <details><summary>Can I have something made for me?</summary><p>Yes. Look for listings marked "made to order", choose from the options and check how long it takes to make.</p></details>
+    <details><summary>Can I cancel?</summary><p>Free of charge until a stocked item is sent, until work starts on a made-to-order item, or until 24 hours before a booked job.</p></details>
+    <details><summary>Are sellers checked?</summary><p>Yes. We check each seller's identity and approve them before they can sell.</p></details>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <a class="logo" href="#top">Furniture Market</a>
+  <ul><li><a href="#furniture">Furniture</a></li><li><a href="#services">Carpenter services</a></li><li><a href="#how">How it works</a></li><li><a href="#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+</body>
+</html>

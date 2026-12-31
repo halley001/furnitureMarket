@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Furniture | Furniture Market</title>
+<meta name="description" content="See the size, check that it fits your room and get the delivery cost.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.top{padding-block:10px 0}
+.product{display:grid;grid-template-columns:1.25fr 1fr;gap:20px clamp(28px,4vw,60px);align-items:start;padding-bottom:clamp(40px,5vw,72px)}
+.photo>img{width:100%;aspect-ratio:1;max-height:640px;object-fit:contain;background:var(--blue-pale);border-radius:var(--radius)}
+.about{overflow-wrap:anywhere;white-space:pre-line}
+h1{overflow-wrap:anywhere}
+.buy{display:grid;gap:20px}
+.size{font-size:21px;font-weight:650;font-stretch:108%}
+.by{color:var(--grey)}
+.reach{background:var(--blue-pale);border-radius:var(--radius);padding:18px;display:grid;gap:12px}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.fit{background:var(--blue);color:var(--white)}
+.fit .wrap{display:grid;grid-template-columns:1fr 1.2fr;gap:28px clamp(28px,6vw,90px);align-items:center}
+.fit p{margin-top:14px;font-size:19px}
+.fit .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:420px;margin-top:24px}
+.fit .field{color:var(--ink)}
+.fit svg{display:block;width:100%;height:auto;max-height:440px}
+.fit text{fill:var(--white);font:600 15px var(--font);text-anchor:middle}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:44px clamp(28px,6vw,90px)}
+.more .group{margin-top:24px}
+.more .group h2{font-size:21px}
+.more>div>h2{font-size:28px;margin-bottom:18px}
+.more p+p{margin-top:12px}
+@media(max-width:820px){.product,.fit .wrap,.more{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main"></main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="listings.js"></script>
+<script>
+{
+// Links made before every listing had a page have no id; they meant the coffee table.
+const from=new URLSearchParams(location.search), l=Listings.open(from.get('id')||'L-5','product');
+if(!l) $('main').innerHTML=notForSale('product');
+else{
+const d=l.data, made=d.kind==='made_to_order', used=d.kind==='pre_owned', apart=d.assembly==='yes', many=d.versions.length>1;
+const home=HOME[l.seller], ok=d.versions.some(v=>canBuy(d,v));
+let v=d.versions[+from.get('v')]; if(!v||!canBuy(d,v)) v=d.versions.find(x=>canBuy(d,x))||d.versions[0];
+document.title=`${d.title} | Furniture Market`;
+
+$('main').innerHTML=`<div class="wrap top"><ol class="crumbs" aria-label="You are here"><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?cat=${encodeURIComponent(d.category)}">${esc(d.category)}</a></li></ol></div>
+<div class="wrap product">
+  <div class="photo" id="photos">${gallery(d)}</div>
+  <form class="buy" id="buy">
+    <div><h1 class="small">${esc(d.title)}</h1><p class="by">${used?'Sold':'Made and sold'} by ${esc(l.seller)}, identity checked</p><p class="by">${ratingText(l)}</p></div>
+    <div><p class="price" id="price"></p><p class="size" id="size"></p></div>
+    ${many?`<fieldset class="choice"><legend>${d.versions.some(x=>(x.name||'').trim())?'Choose one':'Size'}</legend>${d.versions.map((x,n)=>`<label><input type="radio" name="v" value="${n}" ${x===v?'checked':''} ${canBuy(d,x)?'':'disabled'}><span>${esc(versionName(x))}<small>${canBuy(d,x)?money(x.price):'Sold out'}</small></span></label>`).join('')}</fieldset>`:''}
+    <p class="about">${esc(d.text)}</p>
+    <div class="reach">
+      <div class="row"><label for="town">Your town or area<input class="field" id="town" list="towns" autocomplete="address-level2" placeholder="Check the delivery cost"></label><button class="btn quiet" type="button" id="check">Check</button></div>
+      <p class="status" id="reach" role="status">Delivered by the seller, or collect it free in ${home}.</p>
+      <fieldset class="choice" id="hand" hidden><legend>How will you get it?</legend>
+        <label><input type="radio" name="hand" value="delivery" checked><span>Delivery<small id="fee"></small></span></label>
+        <label><input type="radio" name="hand" value="collect"><span>I collect it<small>Free</small></span></label>
+      </fieldset>
+    </div>
+    <div><p id="have" style="font-weight:600;margin-bottom:12px"></p><button class="btn wide" ${ok?'':'hidden'}>Add to cart</button><p class="status" id="added" role="status"></p><p><a class="ask" href="chat.html?listing=${esc(l.id)}">Ask the seller a question</a></p></div>
+    <p>We hold your payment. The seller is paid when you accept the item, or three days after you receive it if you report no problem.</p>
+  </form>
+</div>
+<div class="tape" aria-hidden="true"></div>
+<section class="sec fit"><div class="wrap">
+  <div>
+    <h2>Will it fit your room?</h2>
+    <p>Enter the free space. The drawing is to scale, seen from above.</p>
+    <div class="nums">
+      <label for="rw">Width, cm<input class="field" id="rw" type="number" inputmode="numeric" min="20" max="1500" value="300"></label>
+      <label for="rd">Depth, cm<input class="field" id="rd" type="number" inputmode="numeric" min="20" max="1500" value="240"></label>
+      <label for="rh">Height, cm<input class="field" id="rh" type="number" inputmode="numeric" min="20" max="1500" value="250"></label>
+    </div>
+    <p class="status" id="fits" role="status"></p>
+  </div>
+  <svg id="plan" viewBox="0 0 560 400" role="img" aria-label="Plan of the item in your room, seen from above"></svg>
+</div></section>
+<section class="sec"><div class="wrap more">
+  <div><h2>Details</h2><dl class="facts" id="facts"></dl></div>
+  <div><h2>Delivery and returns</h2>
+    <p>${made?'The seller makes it for you, then agrees a delivery day with you.':'The seller agrees a delivery day with you and brings it to your address.'} ${apart?'It arrives in parts, and you put it together.':'Measure your doors and stairs first, because it arrives in one piece.'}</p>
+    ${apart?`<p><a href="search.html?cat=Assembly" style="display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:600">Find a carpenter to assemble it</a></p>`:''}
+    <p>${made?'You can cancel free of charge until the seller starts making it. Because it is made for you, you can return it only if it is faulty or not as described.':'You can cancel free of charge until it is sent, and return it within 15 days of delivery. You pay the return transport unless it is faulty or not as described.'}</p>
+  </div>
+  <div><h2>The seller</h2><p>${esc(l.seller)} works from ${home}. Delivery costs ${deliveryText(l.seller)}.</p>${moreFrom(l)}</div>
+  <div><h2>Reviews</h2><p>${l.rating?`${l.rating[0]} of 5, from ${l.rating[1]} buyers.`:'No reviews yet.'} Only people who have bought this can review it.</p>
+    <p class="note">Sample listing: the seller, ratings, sizes and prices are examples.</p></div>
+</div></section>`;
+
+const form=$('buy');
+wireGallery($('photos'),d);
+function plan(){
+  const [rw,rd,rh]=['rw','rd','rh'].map(k=>+$(k).value), svg=$('plan');
+  if([rw,rd,rh].some(n=>!(n>=20&&n<=1500))){ $('fits').textContent='Enter sizes from 20 to 1500 cm.'; svg.innerHTML=''; return; }
+  // Turn it a quarter if it only fits that way.
+  const turn=(v.w>rw||v.d>rd)&&v.d<=rw&&v.w<=rd, w=turn?v.d:v.w, dp=turn?v.w:v.d;
+  const s=Math.min(440/Math.max(rw,w),310/Math.max(rd,dp)), cx=305, cy=172, iw=w*s, ih=dp*s;
+  const rect=(a,b,style)=>`<rect x="${cx-a/2}" y="${cy-b/2}" width="${a}" height="${b}" ${style}/>`;
+  svg.innerHTML=rect(rw*s,rd*s,'fill="#142c7d" stroke="#fff" stroke-width="3"')+rect(iw,ih,'fill="#ffd02e"')+
+    (iw>110&&ih>24?`<text x="${cx}" y="${cy+5}" style="fill:#17191f">${w} × ${dp} cm</text>`:'')+
+    `<text x="${cx}" y="${cy+Math.max(rd*s,ih)/2+28}">${rw} cm</text>`+
+    `<text transform="translate(${cx-Math.max(rw*s,iw)/2-16} ${cy}) rotate(-90)">${rd} cm</text>`;
+  const over=[[w-rw,'wide'],[dp-rd,'deep'],[v.h-rh,'high']].filter(([n])=>n>0).map(([n,t])=>`${n} cm too ${t}`);
+  $('fits').textContent=over.length?`It does not fit: ${over.join(', ')}.`:`It fits${turn?' if you turn it':''}. You have ${rw-w} cm left in width, ${rd-dp} cm in depth and ${rh-v.h} cm in height.`;
+}
+function update(){
+  $('price').textContent=money(v.price);
+  $('size').textContent=`${v.w} wide × ${v.d} deep × ${v.h} cm high`;
+  $('have').textContent=!ok?'Sold out':made?`Made to order, ready in about ${v.lead} days`:used?`Second-hand, ${CONDITIONS[d.condition].toLowerCase()}. Only one.`:`In stock, ${v.stock} available`;
+  $('facts').innerHTML=[['Width and depth',`${v.w} × ${v.d} cm`],['Height',`${v.h} cm`],['Weight',`${v.kg} kg`],['Material',d.materials.join(', ')],['Assembly',apart?'You put it together':'None, arrives in one piece'],['Condition',used?`Second-hand, ${CONDITIONS[d.condition].toLowerCase()}`:made?'New, made for you':'New, in stock']].map(([k,x])=>`<dt>${k}</dt><dd>${esc(x)}</dd>`).join('');
+  $('added').textContent='';
+  plan();
+}
+function check(){
+  const town=$('town').value.trim(), can=town&&delivers(l.seller,town);
+  $('hand').hidden=!can;
+  if(can) $('fee').textContent=money(feeTo(l.seller,town));
+  $('reach').textContent=can?`Delivery to ${placeOf(town)||town} costs ${money(feeTo(l.seller,town))}.${placeOf(town)?'':' Check the spelling if you live nearer: we do not know this town.'}`:town&&!placeOf(town)?unknownTown(town):town?`The seller does not deliver to ${town}. You can collect it free in ${home}.`:'Enter your town or area first.';
+  if(!town) $('town').focus();
+}
+form.addEventListener('change',e=>{ if(e.target.name==='v'){ v=d.versions[+e.target.value]; update(); } });
+for(const k of ['rw','rd','rh']) $(k).addEventListener('input',plan);
+$('check').addEventListener('click',check);
+$('town').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+$('town').addEventListener('input',()=>{ $('hand').hidden=true; $('reach').textContent='Press Check to see the delivery cost.'; });
+form.addEventListener('submit',e=>{
+  e.preventDefault(); if(!ok) return;
+  const town=$('hand').hidden?'':$('town').value.trim(), typed=$('town').value.trim(), stock=made?MAX_MADE:v.stock;
+  const added=Cart.add({key:`${l.id}:${optionText(v)}`,type:'product',kind:made?'made':'stock',name:d.title,option:optionText(v),price:v.price,stock,
+    seller:l.seller,url:`${pageOf(l)}&v=${d.versions.indexOf(v)}`,img:photo(d.photos[0].src,300)});
+  if(town){ Cart.data.town=town; Cart.setHand(l.seller,form.elements.hand.value); }
+  else if(typed&&!delivers(l.seller,typed)) Cart.setHand(l.seller,'collect');
+  $('added').innerHTML=(added?`Added${many?`: ${esc(versionName(v))}`:' to your cart'}.`:made?`You can order up to ${stock} at once.`:`Your cart already has ${stock===1?'the only one':`all ${stock} in stock`}.`)+' <a href="cart.html">View cart</a>';
+});
+const place=from.get('place')||Account.user?.addresses[0]?.town;
+if(place){ $('town').value=place; check(); }
+update();
+}
+}
+</script>
+</body>
+</html>

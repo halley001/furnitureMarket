@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Search | Furniture Market</title>
+<meta name="description" content="Find furniture and carpenter services, with filters for price, size, material and place.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.find{display:grid;grid-template-columns:1.5fr 1fr auto;gap:12px;align-items:end;padding-top:22px}
+.find .btn{min-height:48px}
+.top{margin-top:26px}
+.top .choice{margin-top:16px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.tools #count{margin-right:auto;font-weight:650}
+.tools label{display:flex;align-items:center;gap:10px}
+select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
+.tools select{width:auto}
+#open{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.chips:not(:empty){margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border:0;border-radius:var(--radius);background:var(--blue-pale);color:var(--blue-deep);font:600 16px var(--font);cursor:pointer}
+.chip:hover{background:#d3dbf6}
+.chip::after{content:"×";font-size:22px;line-height:1}
+.cols{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px clamp(24px,3.5vw,52px);align-items:start;padding-block:24px 64px}
+#filters{display:grid;gap:24px}
+#filters label,#filters .choice label{font-size:16px}
+#filters .choice{gap:8px}
+#filters .choice span{min-height:44px;padding:4px 12px}
+#filters b.t{display:block;margin-bottom:8px;font-weight:650}
+.duo,.trio{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tick{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:center;min-height:44px}
+.tick input{width:26px;height:26px;min-height:0;accent-color:var(--blue)}
+.list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 22px}
+.hit{display:block;text-decoration:none}
+.hit img{width:100%;aspect-ratio:1;object-fit:contain;background:var(--blue-pale);border-radius:var(--radius);margin-bottom:12px}
+.hit h2{font-size:19px;line-height:1.25;font-stretch:100%;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.hit:hover h2{text-decoration:underline;text-underline-offset:4px}
+.hit p{color:var(--grey);font-size:16px}
+.hit .price{color:var(--ink);font-size:20px;margin-top:4px}
+.hit .no{color:#a3171f}
+.none h2{font-size:26px}
+.none li{margin-top:4px}
+#sheet{max-height:88dvh;overflow:auto}
+#sheet .end{position:sticky;bottom:-26px;display:flex;gap:10px;margin:22px 0 -26px;padding:12px 0 16px;background:var(--white);border-top:1px solid var(--line)}
+#sheet .end .btn{flex:1 1 130px;width:auto}
+@media(max-width:1080px){.list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .side{display:none}
+  #open{display:inline-flex}
+}
+@media(max-width:600px){
+  .find{grid-template-columns:minmax(0,1fr) auto}
+  .find label:first-child{grid-column:1/-1}
+  .top .choice{gap:8px}
+  .top .choice span{padding:4px 12px}
+  .tools #count{width:100%}
+  .tools #open,.tools label{flex:1 1 0}
+  .tools label>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .tools select{width:100%}
+  .list{grid-template-columns:minmax(0,1fr);gap:0}
+  .hit{display:grid;grid-template-columns:116px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+  .hit h2{margin-top:6px}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap">
+  <form class="find" id="find" role="search">
+    <label for="q">What do you need?<input class="field" id="q" name="q" type="search" placeholder="Wardrobe, assembly, repair"></label>
+    <label for="place">Where?<input class="field" id="place" name="place" list="towns" autocomplete="off" placeholder="Town or area"></label>
+    <button class="btn">Search</button>
+  </form>
+  <p class="status" id="where" role="status"></p>
+  <div class="top">
+    <h1 class="small" id="h" tabindex="-1"></h1>
+    <fieldset class="choice" id="types"><legend hidden>Show</legend>
+      <label><input type="radio" name="type" value=""><span>All</span></label>
+      <label><input type="radio" name="type" value="product"><span>Furniture</span></label>
+      <label><input type="radio" name="type" value="service"><span>Services</span></label>
+    </fieldset>
+    <div class="tools"><p id="count" role="status"></p><button class="btn quiet" type="button" id="open">Filters</button>
+      <label for="sort"><span>Sort by</span><select class="field" id="sort"><option value="">Best match</option><option value="low">Lowest price</option><option value="high">Highest price</option><option value="rated">Highest rated</option></select></label></div>
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="cols">
+    <aside class="side" id="side" aria-label="Filters"><form id="filters"></form></aside>
+    <div><div id="hits"></div>
+      <p class="note">Sample listings: sellers, prices and ratings are examples.</p></div>
+  </div>
+</div>
+<dialog id="sheet" aria-labelledby="sheeth"><h2 id="sheeth">Filters</h2><div id="slot" style="margin-top:18px"></div><div class="end"><button class="btn" type="button" id="show"></button><button class="btn quiet" type="button" id="clear">Clear all</button></div></dialog>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="listings.js"></script>
+<script>
+{
+const PAGE=12, MULTI=['kind','cond','mat'], NUMS=['min','max','w','d','h'];
+const FURNITURE=['w','d','h',...MULTI];          // filters that only make sense for furniture
+let S={}, shown=PAGE;
+const typeOf=cat=>Object.keys(CATEGORIES).find(t=>CATEGORIES[t].includes(cat))||'';
+
+// The address of the page holds the whole search, so it can be shared, saved and gone back to.
+function fromUrl(){
+  const u=new URLSearchParams(location.search), one=k=>(u.get(k)||'').trim();
+  S={q:one('q'),place:one('place'),type:['product','service'].includes(one('type'))?one('type'):'',cat:typeOf(one('cat'))?one('cat'):'',sort:['low','high','rated'].includes(one('sort'))?one('sort'):'',
+    near:one('near')==='1',stars:['4','4.5'].includes(one('stars'))?one('stars'):''};
+  for(const k of NUMS) S[k]=+one(k)>0?+one(k):'';
+  const allowed={kind:Object.keys(KINDS),cond:Object.keys(CONDITIONS),mat:MATERIALS};
+  for(const k of MULTI) S[k]=u.getAll(k).filter(v=>allowed[k].includes(v));
+  tidy();
+}
+function tidy(){
+  if(S.cat) S.type=typeOf(S.cat);
+  if(S.type!=='product') for(const k of FURNITURE) S[k]=MULTI.includes(k)?[]:'';
+  if(!S.kind.includes('pre_owned')) S.cond=[];
+  if(!known(S)) S.near=false;
+}
+function toUrl(push){
+  const u=new URLSearchParams();
+  for(const [k,v] of Object.entries(S)) if(Array.isArray(v)) v.forEach(x=>u.append(k,x)); else if(v&&!(k==='type'&&S.cat)) u.set(k,v===true?'1':v);
+  history[push?'pushState':'replaceState'](null,'',`${location.pathname}${u.size?`?${u}`:''}`);
+}
+const known=s=>placeOf(s.place);
+
+const words=t=>(plain(t).match(/[\p{L}\p{N}]+/gu)||[]);
+const SKIP=['le','la','les','un','une','de','du','des','et','ou','pour','avec','en','sur','mon','ma','a','an','the','and','or','of','for','with','in','to','my','的','和','或','我','要'];
+function score(l,q){
+  const want=words(LANG==='zh'&&Intl.Segmenter?[...new Intl.Segmenter('zh',{granularity:'word'}).segment(q)].map(x=>x.segment).join(' '):q).filter(w=>!SKIP.includes(w)).map(w=>w.length>3?w.replace(/s$/,''):w); if(!want.length) return 1;
+  const d=l.data, both=t=>words(t+' '+tr(t)), parts=[[both(d.title),5],[both(d.category),3],[both([d.text,d.included||'',KINDS[d.kind]||'',...(d.materials||[])].join('. ')),1]];
+  let sum=0;
+  for(const w of want){ const p=parts.find(([list])=>list.some(x=>/\p{Script=Han}/u.test(w)?x.includes(w):x.startsWith(w))); if(!p) return 0; sum+=p[1]; }
+  return sum;
+}
+const reaches=(l,p)=>l.data.type==='service'?l.data.areas.includes(p):delivers(l.seller,p);
+
+// Returns the listings that match, each with the versions that match, so the price and size shown are ones the buyer can have.
+function search(s){
+  const p=known(s), out=[];
+  for(const l of Listings.list){
+    const d=l.data;
+    if(!onSale(l)||s.type&&d.type!==s.type||s.cat&&d.category!==s.cat) continue;
+    const rank=score(l,s.q); if(!rank) continue;
+    const far=!!p&&!reaches(l,p);
+    if(s.near&&far) continue;
+    if(s.stars&&!(l.rating&&l.rating[0]>=+s.stars)) continue;
+    if(s.kind.length&&!s.kind.includes(d.kind)||s.cond.length&&d.kind==='pre_owned'&&!s.cond.includes(d.condition)||s.mat.length&&!s.mat.some(m=>d.materials.includes(m))) continue;
+    const vs=(d.versions||[d]).filter(v=>(d.type==='service'||canBuy(d,v))&&(!s.min||v.price>=s.min)&&(!s.max||v.price<=s.max)&&['w','d','h'].every(k=>!s[k]||v[k]<=s[k]));
+    if(vs.length) out.push({l,d,far,rank,vs:vs.sort((a,b)=>a.price-b.price)});
+  }
+  const by={low:(a,b)=>a.vs[0].price-b.vs[0].price,high:(a,b)=>b.vs[0].price-a.vs[0].price,rated:(a,b)=>(b.l.rating?.[0]||0)-(a.l.rating?.[0]||0)};
+  return out.sort((a,b)=>a.far-b.far||(by[s.sort]?.(a,b)||0)||b.rank-a.rank);
+}
+
+// Every filter in use: its words, and the search without it.
+function active(){
+  const a=[], add=(text,without)=>a.push({text,without:{...S,...without}});
+  if(S.cat) add(S.cat,{cat:'',type:S.type});
+  if(S.min) add(`From ${money(S.min)}`,{min:''});
+  if(S.max) add(`Up to ${money(S.max)}`,{max:''});
+  if(S.near) add('Can reach me',{near:false});
+  if(S.stars) add(`Rated ${S.stars} or more`,{stars:''});
+  for(const [k,t] of [['w','wide'],['d','deep'],['h','high']]) if(S[k]) add(`Up to ${S[k]} cm ${t}`,{[k]:''});
+  const names={kind:KINDS,cond:CONDITIONS};
+  for(const k of MULTI) for(const v of S[k]) add(names[k]?.[v]||v,{[k]:S[k].filter(x=>x!==v),...(v==='pre_owned'?{cond:[]}:{})});
+  return a;
+}
+const cleared=()=>({...S,cat:'',near:false,stars:'',min:'',max:'',w:'',d:'',h:'',kind:[],cond:[],mat:[]});
+
+const pills=(name,legend,opts)=>`<fieldset class="choice"><legend>${legend}</legend>${opts.map(([v,t])=>`<label><input type="checkbox" name="${name}" value="${esc(v)}" ${S[name].includes(v)?'checked':''}><span>${t}</span></label>`).join('')}</fieldset>`;
+const box=(name,label,hint='')=>`<label>${label}<input class="field" name="${name}" type="number" inputmode="numeric" min="1" value="${S[name]}" placeholder="${hint}"></label>`;
+function drawFilters(){
+  const at=document.activeElement, key=$('filters').contains(at)?[at.name,at.type==='checkbox'?at.value:null]:null;
+  const cats=t=>CATEGORIES[t].map(c=>`<option ${S.cat===c?'selected':''}>${c}</option>`).join('');
+  $('filters').innerHTML=`<label>Category<select class="field" name="cat"><option value="">All</option>${S.type!=='service'?`<optgroup label="Furniture">${cats('product')}</optgroup>`:''}${S.type!=='product'?`<optgroup label="Services">${cats('service')}</optgroup>`:''}</select></label>
+    ${known(S)?`<label class="tick"><input type="checkbox" name="near" ${S.near?'checked':''}><span>Only what can reach me in ${known(S)}</span></label>`:''}
+    <div><b class="t">Price, FCFA</b><div class="duo">${box('min','From')}${box('max','Up to')}</div></div>
+    ${S.type==='product'?`<div><b class="t">Must fit in, cm</b><div class="trio">${box('w','Width')}${box('d','Depth')}${box('h','Height')}</div></div>
+      ${pills('kind','Sold as',Object.entries(KINDS))}${S.kind.includes('pre_owned')?pills('cond','Second-hand condition',Object.entries(CONDITIONS)):''}${pills('mat','Made of, any of these',MATERIALS.map(m=>[m,m]))}`
+      :S.type?'':'<button class="link" type="button" id="furn" style="text-align:left">Choose furniture to filter by size, material and condition</button>'}
+    <label>Rating<select class="field" name="stars"><option value="">Any, or no reviews yet</option><option value="4" ${S.stars==='4'?'selected':''}>4 or more</option><option value="4.5" ${S.stars==='4.5'?'selected':''}>4.5 or more</option></select></label>`;
+  if(key) [...$('filters').elements].find(e=>e.name===key[0]&&(key[1]===null||e.value===key[1]))?.focus();
+}
+
+function card({l,d,far,vs}){
+  const v=vs[0], p=known(S), service=d.type==='service', prices=new Set(vs.map(x=>x.price)).size>1;
+  const reach=!p?(service?`Works in ${areasText(d.areas)}`:HOME[l.seller]?`From ${HOME[l.seller]}`:''):service?(far?`Does not work in ${p}`:`Works in ${p}`):far?`Does not deliver to ${p}. Collect in ${HOME[l.seller]}.`:`Delivery to ${p}: ${money(feeTo(l.seller,p))}`;
+  const link=pageOf(l)+(service?'':`&v=${d.versions.indexOf(v)}`)+(p?`&place=${encodeURIComponent(p)}`:'');
+  return `<li><a class="hit" href="${esc(link)}"><img src="${esc(d.photos[0]?.src||'')}" width="300" height="300" alt="" loading="lazy">
+    <div><span class="tag${service?' act':''}">${service?'Service':'Furniture'}</span><h2>${esc(d.title)}</h2>
+    <p>${service?`Takes ${DURATIONS[d.minutes]}`:`${KINDS[d.kind]}${d.condition?`, ${CONDITIONS[d.condition].toLowerCase()}`:''}<br>${sizeText(v)}`}</p>
+    <p class="price">${prices?'From ':''}${money(v.price)}</p><p class="${far?'no':''}">${esc(reach)}</p>
+    <p>${ratingText(l)}</p></div></a></li>`;
+}
+const total=n=>`${n} ${n===1?'result':'results'}`;
+function drawHits(){
+  const r=search(S), a=active(), p=known(S);
+  $('h').textContent=S.q?`Results for “${S.q}”`:S.cat||{product:'Furniture',service:'Carpenter services'}[S.type]||'Furniture and carpenter services';
+  document.title=`${$('h').textContent} | Furniture Market`;
+  $('count').textContent=total(r.length)+(p&&r.some(x=>x.far)?`, ${r.filter(x=>!x.far).length} can reach ${p}`:'');
+  $('open').textContent=a.length?`Filters (${a.length})`:'Filters';
+  $('show').textContent=r.length?`Show ${total(r.length)}`:'No results';
+  $('chips').innerHTML=a.map((x,n)=>`<button class="chip" type="button" data-n="${n}" aria-label="Remove filter: ${esc(x.text)}">${esc(x.text)}</button>`).join('')+(a.length>1?'<button class="link" type="button" data-all>Clear all</button>':'');
+  $('where').textContent=S.place&&!p?`We do not know “${S.place}” yet. Try ${PLACES.slice(0,-1).join(', ')} or ${PLACES.at(-1)}.`:'';
+  if(r.length) $('hits').innerHTML=`<ul class="list">${r.slice(0,shown).map(card).join('')}</ul>${r.length>shown?`<p class="acts"><button class="btn quiet" type="button" id="more">Show ${Math.min(PAGE,r.length-shown)} more</button></p>`:''}`;
+  else{
+    const ways=a.map((x,n)=>({n,text:x.text,c:search(x.without).length})).filter(x=>x.c).sort((x,y)=>y.c-x.c).slice(0,3);
+    if(S.type&&S.q&&!S.cat){ const c=search({...cleared(),type:''}).length; if(c) ways.push({n:'type',text:'',c}); }
+    $('hits').innerHTML=`<div class="none"><h2>Nothing matches yet</h2>${ways.length?`<p class="lead">You could:</p><ul>${ways.map(w=>`<li><button class="link" type="button" data-way="${w.n}">${w.n==='type'?'Look in furniture and services':`Remove “${esc(w.text)}”`} (${total(w.c)})</button></li>`).join('')}</ul>`:`<p class="lead">${S.q?'Check the spelling, or use a simpler word such as “bed” or “repair”.':'There are no listings here yet.'}</p>`}<p class="acts"><a class="btn quiet" href="search.html">See everything</a></p></div>`;
+  }
+}
+function draw(){
+  $('q').value=S.q; $('place').value=known(S)||S.place; $('sort').value=S.sort;
+  document.querySelectorAll('#types input').forEach(r=>r.checked=r.value===S.type);
+  drawFilters(); drawHits();
+}
+function set(next,push){ S={...S,...next}; tidy(); shown=PAGE; toUrl(push); draw(); }
+
+$('find').addEventListener('submit',e=>{
+  e.preventDefault();
+  const q=$('q').value.trim(), place=$('place').value.trim();
+  // New words start a new search; a new place keeps the filters.
+  set({...(q!==S.q?{...cleared(),type:''}:{}),q,place},true); document.activeElement.blur(); $('h').focus({preventScroll:true});
+});
+$('types').addEventListener('change',e=>set({type:e.target.value,cat:''},true));
+$('sort').addEventListener('change',e=>set({sort:e.target.value}));
+$('filters').addEventListener('submit',e=>{ e.preventDefault(); if($('sheet').open) $('sheet').close(); });
+$('filters').addEventListener('input',e=>{
+  const {name,value,checked}=e.target;
+  if(NUMS.includes(name)){ S[name]=+value>0?+value:''; shown=PAGE; toUrl(); drawHits(); }   // keep the field being typed in
+});
+$('filters').addEventListener('change',e=>{
+  const {name,value,checked}=e.target;
+  if(NUMS.includes(name)){ if(S.min&&S.max&&S.min>S.max) set({min:S.max,max:S.min}); return; }
+  if(name==='near') set({near:checked});
+  else if(MULTI.includes(name)) set({[name]:checked?[...S[name],value]:S[name].filter(x=>x!==value)});
+  else set({[name]:value});
+});
+$('filters').addEventListener('click',e=>{ if(e.target.id==='furn'){ set({type:'product'}); $('filters').elements.w.focus(); } });
+$('chips').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  set('all' in b.dataset?cleared():active()[+b.dataset.n].without); $('h').focus({preventScroll:true});
+});
+$('hits').addEventListener('click',e=>{
+  const way=e.target.closest('[data-way]');
+  if(way){ set(way.dataset.way==='type'?{...cleared(),type:''}:active()[+way.dataset.way].without); $('h').focus({preventScroll:true}); }
+  else if(e.target.id==='more'){ const from=shown; shown+=PAGE; drawHits(); document.querySelectorAll('.hit')[from].focus(); }
+});
+// On a phone the same filters open in a sheet.
+$('open').onclick=()=>{ $('slot').append($('filters')); $('sheet').showModal(); };
+$('sheet').addEventListener('close',()=>$('side').append($('filters')));
+matchMedia('(min-width:861px)').addEventListener('change',e=>{ if(e.matches&&$('sheet').open) $('sheet').close(); });
+$('show').onclick=()=>$('sheet').close();
+$('clear').onclick=()=>set(cleared());
+addEventListener('popstate',()=>{ fromUrl(); shown=PAGE; draw(); });
+fromUrl(); draw();
+}
+</script>
+</body>
+</html>

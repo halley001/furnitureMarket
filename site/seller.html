@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Your work | Furniture Market</title>
+<meta name="description" content="Orders and bookings that need you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:860px;padding-block:24px 64px}
+.page h1 small{display:block;font:400 17px/1.5 var(--font);color:var(--grey);margin-top:4px}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="seller.html">Your work</a>
+  <a class="signin" href="listings.html">Listings</a>
+  <a class="signin" href="messages.html?as=seller">Messages</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="page">
+  <h1 class="small">Your work<small id="who"></small></h1>
+  <div id="note"></div>
+  <div id="view"></div>
+  <div class="try"><fieldset class="choice"><legend>Design preview: which seller are you?</legend>
+    <label><input type="radio" name="who" value="Sample Workshop"><span>Sample Workshop<small>Sells furniture</small></span></label>
+    <label><input type="radio" name="who" value="Sample Carpentry"><span>Sample Carpentry<small>Does jobs at home</small></span></label></fieldset>
+    <p style="margin-top:12px"><a href="orders.html">See the same orders as the buyer</a></p><p><a href="account.html" style="display:inline-flex;align-items:center;min-height:44px">Your account</a></p></div>
+</div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+$('who').textContent=seller;
+const news=Chats.count('seller',seller);
+$('note').innerHTML=shopNote(seller)+(news?`<p class="cash" style="margin-top:18px"><a href="messages.html?as=seller" style="display:flex;align-items:center;min-height:44px;font-weight:600">${news===1?'You have 1 unread conversation':`You have ${news} unread conversations`}</a></p>`:'');
+if(Account.user?.shop?.name) document.querySelector('.choice').insertAdjacentHTML('beforeend',`<label><input type="radio" name="who" value="${esc(Account.user.shop.name)}"><span>${esc(Account.user.shop.name)}<small>Your own shop</small></span></label>`);
+document.querySelectorAll('[name=who]').forEach(r=>{ r.checked=r.value===seller; r.onchange=()=>{ localStorage.setItem('fm-seller',r.value); location.reload(); }; });
+const all=mine().map(x=>({...x,t:task(x.o,x.i)}));
+const sets=[['now','Do now','Nothing needs you right now.'],['soon','Coming up',''],['wait','Waiting for others',''],['done','Finished','']];
+$('view').innerHTML=sets.map(([k,title,none])=>{
+  const list=all.filter(x=>x.t.group===k).sort((a,b)=>(b.t.late||0)-(a.t.late||0)||(a.t.by||Infinity)-(b.t.by||Infinity));
+  if(!list.length) return none?`<section class="group"><h2>${title}</h2><p>${none}</p></section>`:'';
+  return `<section class="group"><h2>${title}</h2><ul>`+list.map(({o,i,n,t})=>`<li><a class="job" href="seller-order.html?id=${esc(o.id)}&item=${n}"><img src="${esc(i.img)}" width="72" height="72" alt="">
+    <div><strong>${k==='now'?t.text:esc(i.name)}</strong><p>${k==='now'?esc(i.name):t.text}${i.qty>1?` × ${i.qty}`:''}</p>${k==='now'&&t.by?`<p>${i.type==='service'?`${dayText(i.date)}, ${i.time} to ${i.end}`:`${t.late?'Was due':'By'} ${day(t.by)}`}</p>`:k==='soon'&&i.type==='product'&&t.by?`<p>By ${day(t.by)}</p>`:''}<p>${esc(o.buyer)}, <span style="white-space:nowrap">${esc(o.id)}</span></p>${sellerTag(o,i)}</div></a></li>`).join('')+`</ul></section>`;
+}).join('');
+}
+</script>
+</body>
+</html>

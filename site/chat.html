@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Conversation | Furniture Market</title>
+<meta name="description" content="Write to a buyer or seller, and send photos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+body{display:flex;flex-direction:column;min-height:100dvh}
+main{flex:1;display:flex;flex-direction:column}
+.talk{flex:1;width:100%}
+.talk>*,.bar .in{max-width:760px}
+.subject{border-bottom:1px solid var(--line)}
+.subject .job{border:0}
+.subject h1{font-size:22px;line-height:1.3}
+.log{display:flex;flex-direction:column;gap:10px;padding-block:18px 26px}
+.log h2{font:600 15px/1.5 var(--font);color:var(--grey);text-align:center;margin:10px 0 0}
+.log li{max-width:min(84%,520px);padding:10px 14px;border-radius:var(--radius);background:#f0f1f5;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-line}
+.log li.me{align-self:flex-end;background:var(--blue);color:var(--white)}
+.log li img{display:block;max-width:100%;max-height:340px;width:auto;border-radius:var(--radius);margin-bottom:8px}
+.log time{display:block;font-size:14px;color:var(--grey);margin-top:4px}
+.log .me time{color:#dfe5fa}
+.hid{display:inline-block;padding:0 8px;border:1px dashed currentColor;border-radius:var(--radius);font-size:15px}
+.tell{margin-top:14px;font-size:16px}
+.bar .in{display:block}
+.ready{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 10px;margin:-4px -4px 0;scrollbar-width:none}
+.ready button{flex:none;min-height:44px;padding:0 14px;border:1.5px solid var(--blue);border-radius:var(--radius);background:var(--white);color:var(--blue);font:600 15px var(--font);cursor:pointer;white-space:nowrap}
+.ready button:hover{background:var(--blue-pale)}
+.write{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:end}
+.write textarea{min-height:52px;max-height:150px;resize:none}
+.bar .write .btn{flex:none;min-height:52px;padding:0 18px}
+.add{position:relative;display:grid;place-items:center;width:52px;height:52px;border:1.5px solid var(--blue);border-radius:var(--radius);color:var(--blue);cursor:pointer}
+.add input{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;opacity:0;cursor:pointer;font-size:0}
+.add:focus-within{outline:3px solid var(--yellow);box-shadow:0 0 0 6px var(--ink);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.bar .thumbs{margin:0 0 10px}
+.bar .thumbs:empty{display:none}
+#tip:not(:empty){margin-top:6px}
+.bar .thumbs .btn{flex:none}
+@media(max-height:560px){.ready{display:none}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap talk" id="view"></div>
+<div class="bar" id="bar" hidden><div class="wrap"><form class="in" id="f">
+  <div class="ready" id="ready" role="group" aria-label="Ready-made messages"></div>
+  <div class="thumbs" id="thumbs"></div>
+  <div class="write">
+    <label class="add"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h5l2-3h6l2 3h5v13H3z"/><circle cx="13" cy="14" r="4"/></svg><span class="sr">Add photos</span><input type="file" id="files" accept="image/*" multiple></label>
+    <label for="text"><span class="sr">Your message</span><textarea class="field" id="text" rows="1" placeholder="Write a message"></textarea></label>
+    <button class="btn">Send</button>
+  </div>
+  <p class="status bad" id="msg" role="alert"></p>
+  <p class="hint" id="tip"></p>
+</form></div></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh">Report this conversation</h2><form id="askf">
+  <p>A support agent reads the conversation. The other person is not told who reported it.</p>
+  <fieldset class="choice" style="margin-top:16px"><legend>What is wrong?</legend>
+    <label><input type="radio" name="why" value="pay" required><span>They ask me to pay outside this site</span></label>
+    <label><input type="radio" name="why" value="rude"><span>Rude or threatening messages</span></label>
+    <label><input type="radio" name="why" value="spam"><span>Advertising or false offers</span></label></fieldset>
+  <div class="acts"><button class="btn">Send the report</button><button class="btn quiet" type="button" id="no">Go back</button></div></form></dialog>
+</main>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="listings.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const side=new URLSearchParams(location.search).get('as')==='seller'?'seller':'buyer';
+if(side==='seller') document.querySelector('header .wrap').innerHTML='<a class="logo" href="index.html">Furniture Market</a><a class="signin" href="seller.html">Your work</a><a class="signin" href="listings.html">Listings</a><a class="signin" href="messages.html?as=seller">Messages</a>';
+const p=new URLSearchParams(location.search), u=Account.user;
+// From a listing, an order, or the list of messages. Nobody can open a conversation that is not theirs.
+const find=()=>{
+  if(p.get('id')) return Chats.open(p.get('id'),side,seller);
+  const o=Orders.get(p.get('order')); if(o) return (side==='seller'?o.seller===seller:Account.owns(o))?Chats.aboutOrder(o):null;
+  const l=Listings.list.find(x=>x.id===p.get('listing')); if(!l||side==='seller') return null;
+  const known=u&&Chats.about(l); return known&&(known.id||onSale(l))?known:null;
+};
+let c=u&&find(), photos=[];
+const own=c&&side==='buyer'&&!c.order&&u.shop?.name===c.seller;
+function draw(){
+  const o=c.order&&Orders.get(c.order), l=c.listing&&Listings.list.find(x=>x.id===c.listing), live=l&&onSale(l), name=nameOf(c,side);
+  const url=o?(side==='seller'?`seller-order.html?id=${esc(o.id)}&item=0`:`order.html?id=${esc(o.id)}`):live?pageOf(l):'';
+  const fuss=o?.items.some(i=>i.status==='disputed'), mineLast=c.list.at(-1)?.from===side, other=side==='buyer'?'seller':'buyer';
+  document.title=`${name} | Furniture Market`;
+  let last='';
+  $('view').innerHTML=`<ol class="crumbs" aria-label="You are here"><li><a href="messages.html${side==='seller'?'?as=seller':''}">Messages</a></li></ol>
+    <div class="subject"><${url?`a href="${url}"`:'div'} class="job"><img src="${esc(c.img)}" width="72" height="72" alt=""><div><h1 tabindex="-1">${esc(name)}</h1><p>${esc(c.name)}</p>${o?`<p>Order ${esc(o.id)}</p>`:l?`<p>${live?priceText(l.data):'Not for sale right now'}</p>`:''}</div></${url?'a':'div'}></div>
+    ${fuss?'<p class="cash tell">A problem is open on this order. Support can read these messages when they decide.</p>':''}
+    ${c.list.length?'':`<p class="tell">${o?'Write about delivery, the address or anything else in this order.':'Ask anything before you buy. The seller gets an email with your question.'}</p>`}
+    <ul class="log" role="log" aria-label="Messages">${c.list.map((m,n)=>{
+      const d=sayDay(m.at), h=d===last?'':`<li role="presentation" style="all:unset"><h2>${d}</h2></li>`; last=d;
+      const seen=n===c.list.length-1&&mineLast&&(c.seen[other]||0)>=m.at;
+      return `${h}<li class="${m.from===side?'me':''}"><span class="sr">${m.from===side?'You:':`${esc(name)}:`} </span>${m.photo?`<img src="${esc(m.photo)}" alt="Photo in this message">`:''}${m.text?words(m):''}<time datetime="${new Date(m.at).toISOString()}">${clock(m.at)}${seen?' · <span>Seen</span>':''}</time></li>`;}).join('')}</ul>
+    <p class="hint">Pay only on this site. Nobody from Furniture Market asks for your PIN in a message.${c.list.some(m=>m.from!==side)?' <button class="link" type="button" id="report">Report this conversation</button>':''}</p>
+    <p class="hint" id="demo" style="margin-block:4px 18px">${c.id?`Design preview: <a href="${chatLink(`id=${esc(c.id)}`,other)}" id="turn">${side==='buyer'?'answer as the seller':'see it as the buyer'}</a>`:''}</p><p class="status" id="say" role="status"></p>`;
+  $('ready').innerHTML=readyFor(c,side).map((r,n)=>`<button type="button" data-r="${n}">${r}</button>`).join('');
+  if($('report')) $('report').onclick=()=>{ $('askf').reset(); $('ask').showModal(); };
+  if($('turn')) $('turn').onclick=()=>localStorage.setItem('fm-seller',c.seller);
+  if(c.by!=='sample'&&c.by!==u.id&&side==='seller') $('demo').hidden=true;
+}
+const bottom=()=>scrollTo(0,document.documentElement.scrollHeight);
+const thumbs=()=>{ $('thumbs').innerHTML=photos.map((x,n)=>`<div><img src="${x}" width="72" height="72" alt="Photo ${n+1}"><button class="link" type="button" data-drop="${n}" aria-label="Remove photo ${n+1}">Remove</button></div>`).join(''); };
+const NOTE='Ready-made messages reach the other person in their own language.', HIDE='Phone numbers, emails and links are hidden until the buyer has paid for an order.';
+const typed=()=>{ const t=$('text'); t.style.height='auto'; t.style.height=`${Math.min(150,t.scrollHeight+3)}px`; $('msg').textContent=''; const hide=!Chats.paid(c)&&hasContact(t.value); $('tip').textContent=hide?HIDE:readyFor(c,side).some(r=>tr(r)===t.value.trim())?NOTE:''; $('tip').classList.toggle('bad',hide); };
+if(!c||own) $('view').innerHTML=own?'<div class="empty"><h1 class="small">This is your own listing</h1><p class="acts"><a class="btn" href="listings.html">Your listings</a></p></div>'
+  :`<div class="empty"><h1 class="small">We cannot find this conversation</h1><p class="acts"><a class="btn" href="messages.html${side==='seller'?'?as=seller':''}">Your messages</a></p></div>`;
+else {
+  draw(); Chats.read(c,side); $('bar').hidden=false; typed();
+  if(c.list.length>1){ bottom(); document.querySelectorAll('.log img').forEach(x=>x.complete||x.addEventListener('load',bottom,{once:true})); }
+  $('text').maxLength=MAX_MESSAGE; $('text').addEventListener('input',typed);
+  $('ready').onclick=e=>{ const b=e.target.closest('[data-r]'); if(!b) return; $('text').value=tr(readyFor(c,side)[+b.dataset.r]); typed(); $('text').focus(); };
+  $('thumbs').onclick=e=>{ const b=e.target.closest('[data-drop]'); if(!b) return; photos.splice(+b.dataset.drop,1); thumbs(); $('files').focus(); };
+  // Drawn again at a smaller size, which also removes the place where the photo was taken.
+  $('files').onchange=async()=>{
+    const bad=[]; let over=false; $('msg').textContent='';
+    for(const file of $('files').files){
+      if(photos.length>=MAX_SEND_PHOTOS){ over=true; break; }
+      try { const b=await createImageBitmap(file), k=Math.min(1,640/Math.max(b.width,b.height)), cv=document.createElement('canvas'); cv.width=Math.round(b.width*k); cv.height=Math.round(b.height*k); const g=cv.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(b,0,0,cv.width,cv.height); photos.push(cv.toDataURL('image/jpeg',.72)); }
+      catch { bad.push(file.name); }
+    }
+    $('files').value=''; thumbs();
+    $('msg').textContent=bad.length?`${bad[0]} cannot be opened. Try a JPG or PNG photo.`:over?`You can send up to ${MAX_SEND_PHOTOS} photos at once.`:'';
+  };
+  $('f').onsubmit=e=>{
+    e.preventDefault(); const t=$('text').value.trim();
+    if(!t&&!photos.length){ $('msg').textContent='Write a message or add a photo.'; return $('text').focus(); }
+    if(!Chats.send(c,side,t,photos)){ $('msg').textContent='No room left in this browser. Send fewer photos.'; return; }
+    history.replaceState(null,'',chatLink(`id=${c.id}`,side));
+    $('text').value=''; photos=[]; thumbs(); draw(); typed(); bottom(); $('text').focus({preventScroll:true});
+  };
+  $('no').onclick=()=>$('ask').close();
+  $('askf').onsubmit=e=>{ e.preventDefault(); Chats.report(c,side,$('askf').elements.why.value); $('ask').close(); $('say').textContent='Thank you. Support will look at it and email you.'; };
+  // Another tab of this browser can play the other person.
+  addEventListener('storage',e=>{ if(e.key!=='fm-chats') return; Chats.load(); const x=find(); if(!x) return; c=x; draw(); if(document.visibilityState==='visible') Chats.read(c,side); bottom(); });
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Your orders | Furniture Market</title>
+<meta name="description" content="Follow your furniture and bookings.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{padding-block:clamp(28px,4vw,52px) clamp(48px,6vw,84px)}
+.group{margin-top:36px}
+.group h2{font-size:26px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:96px 1fr auto;gap:6px 20px;align-items:center;padding:16px 0;border-top:1px solid var(--line);text-decoration:none}
+.group li:last-child .row{border-bottom:1px solid var(--line)}
+.row:hover h3{text-decoration:underline;text-underline-offset:4px}
+.row img{width:96px;height:96px;object-fit:contain;background:var(--blue-pale);border-radius:var(--radius)}
+.row p{color:var(--grey);font-size:16px}
+.row .say{color:var(--ink);margin-top:6px}
+.row .end{text-align:right}
+.row .end b{display:block;font-size:19px;margin-top:6px}
+@media(max-width:680px){.row{grid-template-columns:72px 1fr;gap:4px 14px;align-items:start}.row img{width:72px;height:72px}.row .end{grid-column:2;text-align:left;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}.row .end b{margin:0}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <nav aria-label="Main">
+    <a href="search.html?type=product">Furniture</a><a href="search.html?type=service">Carpenter services</a><a href="index.html#how">How it works</a><a class="phone" href="index.html#sell">Sell</a>
+  </nav>
+  <a class="signin" href="cart.html" id="cart">Cart</a>
+  <a class="signin" href="sign-in.html" id="me">Sign in</a>
+  <a class="btn" href="sell.html">Start selling</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap page">
+  <h1 class="small" tabindex="-1">Your orders</h1>
+  <div id="news"></div>
+  <div id="view"></div>
+  <p class="note">Sample orders, kept in this browser. <button class="link" type="button" id="reset">Start again with the samples</button></p>
+  <p class="status" id="say" role="status"></p>
+</div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const say=(o,i)=>{
+  if(isLate(i)) return i.type==='service'?'The booked time has passed. Did the carpenter come?':`It was due on ${day(i.due)}.`;
+  if(i.status==='paid') return `The seller has until ${day(confirmBy(i.hist.paid))} to confirm.`;
+  if(i.status==='confirmed'&&i.type==='service') return `${dayText(i.date)}, ${i.time} to ${i.end}`;
+  if(i.status==='in_progress') return i.due?`Expected ${day(i.due)}.`:'';
+  if(i.status==='fulfilled') return `Accept it or report a problem by ${day(plus(i.hist.fulfilled,INSPECT_DAYS))}.`;
+  if(i.status==='disputed') return i.claim.support?'A support agent is deciding.':i.claim.offer?'The seller has made you an offer.':i.claim.refused?'The seller has said no. You can ask support to decide.':i.claim.agreed?'The seller has agreed.':`The seller has until ${day(plus(i.claim.at,ANSWER_DAYS))} to answer.`;
+  return '';
+};
+function draw(){
+  const news=Chats.count('buyer');
+  $('news').innerHTML=`<p><a class="ask" href="messages.html">Messages${news?`<span class="tag act">${newText(news)}</span>`:''}</a></p>`;
+  const done=i=>closed(i)||i.status==='completed';
+  const sets=[['Needs your attention',o=>o.items.some(needsYou)],['In progress',o=>!o.items.some(needsYou)&&!o.items.every(done)],['Past orders',o=>o.items.every(done)]];
+  $('view').innerHTML=sets.map(([title,test])=>{
+    const list=Orders.list.filter(o=>Account.owns(o)&&test(o)); if(!list.length) return '';
+    return `<section class="group"><h2>${title}</h2><ul>`+list.map(o=>{
+      const i=o.items.find(needsYou)||o.items.find(x=>!done(x))||o.items[0], more=o.items.length-1;
+      return `<li><a class="row" href="order.html?id=${esc(o.id)}"><img src="${esc(i.img)}" width="96" height="96" alt=""><div><h3>${esc(i.name)}${more?` and ${more} more`:''}</h3><p>${esc(o.seller)}, <span style="white-space:nowrap">order ${esc(o.id)}</span></p><p class="say">${say(o,i)}</p></div>
+        <div class="end">${tag(o,i)}<b>${money(o.items.reduce((n,x)=>n+cost(x),0)+o.fee)}</b></div></a></li>`;}).join('')+`</ul></section>`;
+  }).join('')||'<section class="group"><h2>No orders yet</h2><p>What you buy and book appears here.</p><p class="acts"><a class="btn" href="search.html">Start looking</a></p></section>';
+}
+$('reset').onclick=()=>{ Orders.reset(); draw(); $('say').textContent='The sample orders are back to the start.'; };
+draw();
+}
+</script>
+</body>
+</html>

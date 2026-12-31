@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Order | Furniture Market</title>
+<meta name="description" content="Confirm, send, finish or answer a problem.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:860px;padding-bottom:40px}
+.line{border:0}
+.block{margin-top:22px}
+.block h2{font-size:21px;margin-bottom:8px}
+.block .facts{margin:0}
+.map{display:inline-flex;align-items:center;min-height:44px}
+.last{margin-top:26px}
+.last .link{color:#a3171f}
+dialog form{display:grid;gap:16px;margin-top:14px}
+dialog label{font-size:16px}
+dialog .choice{flex-direction:column}
+dialog .acts{margin-top:4px}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="seller.html">Your work</a>
+  <a class="signin" href="listings.html">Listings</a>
+  <a class="signin" href="messages.html?as=seller">Messages</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><ol class="crumbs" aria-label="You are here" style="padding-top:8px"><li><a href="seller.html">Your work</a></li></ol><div class="page" id="view"></div></div>
+<div class="bar" id="bar" hidden><div class="wrap"><div class="in" id="main-acts"></div></div></div>
+<dialog id="ask" aria-labelledby="askh"><h2 id="askh"></h2><form id="askf"></form></dialog>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="chats.js"></script>
+<script>
+{
+const p=new URLSearchParams(location.search), o=Orders.get(p.get('id')), n=+p.get('item'), i=o&&o.seller===seller&&o.items[n];
+const tomorrow=()=>isoDay(Date.now()+DAY);
+const note=(id,text,extra='')=>`<label for="${id}">${text}<textarea class="field" id="${id}" rows="3" maxlength="500" ${extra}></textarea></label>`;
+const pics=(text)=>`<label for="files">${text}<input id="files" type="file" accept="image/*" multiple required></label><div class="thumbs" id="thumbs"></div>`;
+const val=id=>$(id).value.trim();
+const work=i&&i.type==='service', it=work?'the job':'it';
+const full=()=>`${money(cost(i)+(work?0:Orders.feeBack(o,i)))}`;
+
+// Every action: title, form, button, and what happens. run() returns the message to show, or {error}.
+const acts={
+  confirm:()=>({b:'Confirm order',h:'Confirm this order',f:`<label for="due">${o.hand==='delivery'?'Delivery day':'Ready to collect on'}<input class="field" id="due" type="date" min="${tomorrow()}" required></label><p class="hint">The buyer sees this day. If you miss it, they can report the order as late.</p>`,y:'Confirm',
+    run:()=>{ Seller.confirm(i,$('due').value); return `Confirmed for ${day(i.due)}. The buyer has been told.`; }}),
+  begin:()=>{ const made=i.kind==='made', b=work?'Start the job':made?'Start making it':o.hand==='delivery'?'Mark as sent':'Ready to collect';
+    return {b,h:work?'Start the job?':made?'Start making it?':o.hand==='delivery'?'Is it on its way?':'Is it ready to collect?',f:`<p>From now on the buyer cannot cancel${made||work?'':', but they can return it within 15 days of getting it'}.</p>`,y:b,
+      run:()=>{ Seller.begin(i); return work?'Started. Take photos when you finish.':made?'Marked as being made.':o.hand==='delivery'?'Marked as sent. Ask the buyer for their code when you hand it over.':'The buyer has been told it is ready. Ask for their code when they collect it.'; }}; },
+  deliver:()=>({b:o.hand==='delivery'?'Mark as delivered':'Mark as collected',h:'Show that the buyer has it',f:`<fieldset class="choice"><legend>Proof</legend><label><input type="radio" name="proof" value="code" checked><span>The buyer's code</span></label><label><input type="radio" name="proof" value="photo"><span>A photo<small>If the buyer has no code to hand</small></span></label></fieldset>
+      <div id="bycode"><label for="code">4-digit code from the buyer<input class="field" id="code" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" title="Four digits" required></label><p class="hint">Design preview: the code is on <a href="order.html?id=${esc(o.id)}">the buyer's order page</a>.</p></div>
+      <div id="byphoto" hidden>${pics('Photo of the item where you left it')}</div>`,y:'Save',
+    ready:()=>{ const set=()=>{ const c=$('askf').elements.proof.value==='code'; $('bycode').hidden=!c; $('byphoto').hidden=c; $('code').disabled=!c; $('files').disabled=c; }; $('askf').querySelectorAll('[name=proof]').forEach(r=>r.onchange=set); set(); },
+    run:()=>{ if($('askf').elements.proof.value==='code'){ if(val('code')!==code(o)) return {error:'That code is not right. Ask the buyer to read it again.'}; Seller.deliver(i,{kind:'code'}); } else Seller.deliver(i,{kind:'photo',photos:$('files').files.length});
+      return `Saved. You are paid on ${day(plus(i.hist.fulfilled,INSPECT_DAYS))}, or sooner if the buyer accepts it.`; }}),
+  finish:()=>({b:'Mark job done',h:'Mark the job done',f:pics('Photos of the finished work')+note('text','Note to the buyer, optional'),y:'Job done',
+    run:()=>{ Seller.finish(i,$('files').files.length,val('text')); return `Done. You are paid on ${day(plus(i.hist.fulfilled,INSPECT_DAYS))}, or sooner if the buyer accepts the work.`; }}),
+  cancel:()=>{ const fresh=i.status==='paid'; return {b:fresh?'Decline':`Cancel ${work?'this booking':'this item'}`,h:fresh?'Decline this order?':'Cancel and refund the buyer?',danger:true,
+    f:`<p>The buyer gets ${full()} back and you are paid nothing.</p><fieldset class="choice"><legend>Why?</legend>${(work?['I am ill or cannot come','I do not have what the job needs','Another reason']:['It is no longer available','I cannot deliver in time','Another reason']).map(t=>`<label><input type="radio" name="why" value="${t}" required><span>${t}</span></label>`).join('')}</fieldset>${note('text','Message to the buyer, optional')}`,y:fresh?'Decline order':'Cancel and refund',
+    run:()=>{ const back=full(); Seller.cancel(i,$('askf').elements.why.value+(val('text')?`. ${val('text')}`:'')); return `${fresh?'Declined':'Cancelled'}. The buyer gets ${back} back.`; }}; },
+  agree:()=>{ const k=i.claim.key, goods=!work&&(k==='return'||(k==='full'&&!['It has not arrived','It never arrived'].includes(i.claim.reason)));
+    if(k==='full'&&!goods) return {b:'Agree and refund',h:`Refund ${full()}?`,f:'<p>The buyer gets everything back. This settles the problem and cannot be undone.</p>',y:'Refund the buyer',run:()=>{ const back=full(); Seller.refund(i); return `Refunded ${back}.`; }};
+    if(goods) return {b:'Agree to a return',h:'Take it back?',f:`<p>${k==='return'?'The buyer pays for the transport.':'You pay for the transport, because the buyer reports a fault.'} You refund them when you have it.</p>${note('text','How will it get back to you?','required')}`,y:'Agree',run:()=>{ Seller.agree(i,val('text')); return 'Agreed. Refund the buyer here when you have it back.'; }};
+    return {b:`Agree to ${k==='date'?'a new date':'put it right'}`,h:k==='date'?'Give a new date':'Put it right',f:`<label for="due">By which day?<input class="field" id="due" type="date" min="${tomorrow()}" required></label>${note('text','What will you do?','required')}`,y:'Agree',run:()=>{ Seller.agree(i,val('text'),$('due').value); return 'Agreed. The buyer confirms when it is put right, and then you are paid.'; }}; },
+  offer:()=>({b:i.claim.key==='part'?'Offer an amount':'Offer something else',h:'Offer part of the money back',f:`<label for="amount">Amount to refund, up to ${money(cost(i)-1)}<input class="field" id="amount" type="number" inputmode="numeric" min="1" max="${cost(i)-1}" step="1" required></label><p class="hint" id="keep"></p>${note('text','Message to the buyer','required')}`,y:'Send offer',
+    ready:()=>{ $('amount').oninput=()=>{ const a=+$('amount').value; $('keep').textContent=a>=1&&a<cost(i)?`You would receive ${money(earns(cost(i)-a))} after commission.`:''; }; },
+    run:()=>{ Seller.offer(i,+$('amount').value,val('text')); return 'Offer sent. The buyer can accept it or ask support to decide.'; }}),
+  refuse:()=>({b:'Refuse',h:'Refuse this?',f:`<p>The buyer can then ask support to decide. They look at your answer, so explain it clearly.</p>${note('text','Why do you not agree?','required data-min="10"')}`,y:'Send my answer',run:()=>{ Seller.refuse(i,val('text')); return 'Your answer is sent. The money stays frozen for now.'; }}),
+  refund:()=>({b:'I have it back',h:`Refund ${full()}?`,f:'<p>Check the item first. The refund cannot be undone.</p>',y:'Refund the buyer',run:()=>{ const back=full(); Seller.refund(i); return `Refunded ${back}. The problem is settled.`; }})
+};
+// The actions allowed now: the first is the main one, "last" sits apart at the bottom of the page.
+function allowed(){
+  const s=i.status, c=i.claim;
+  if(s==='paid') return {main:['confirm','cancel']};
+  if(s==='confirmed') return {main:!work||canStart(i)?['begin']:[],last:'cancel'};
+  if(s==='in_progress') return {main:[work?'finish':'deliver'],last:'cancel'};
+  if(s==='disputed'&&!c.support){
+    if(c.agreed) return {main:c.agreed.kind==='return'?['refund']:[]};
+    if(!c.offer&&!c.refused) return {main:c.key==='part'?['offer','refuse']:['agree','offer','refuse']};
+  }
+  return {main:[]};
+}
+function pay(){
+  const base=cost(i)-(i.refund||0), got=money(earns(base));
+  if(closed(i)) return i.charge?`You receive ${money(earns(i.charge))} for the late cancellation.`:'The buyer was refunded, so you are not paid for this.';
+  if(i.status==='completed') return `${got} was added to your balance.`;
+  if(i.status==='disputed') return i.claim.paidOut?'You were already paid. Any refund is taken from your balance.':`${money(cost(i))} is frozen until this is settled.`;
+  return `${money(cost(i))} is held for you. You receive ${got} after commission.`;
+}
+function draw(msg){
+  const talk=Chats.aboutOrder(o), a=allowed(), t=task(o,i), c=i.claim, open=i.status==='disputed';
+  document.title=`${o.id}, ${i.name} | Furniture Market`;
+  const others=o.items.map((x,k)=>k!==n?`<a class="map" href="seller-order.html?id=${esc(o.id)}&item=${k}">${esc(x.name)}</a>`:'').filter(Boolean);
+  $('view').innerHTML=`<div role="status">${msg?`<p class="good" style="margin:8px 0 14px">${esc(msg)}</p>`:''}</div>
+    <h1 class="small" tabindex="-1">${t.group==='now'?t.text:esc(i.name)}</h1>
+    ${t.by&&i.type==='product'?`<p class="${t.late?'late':''}" style="margin-top:8px">${t.late?'Was due':'By'} ${day(t.by)}</p>`:t.late?'<p class="late" style="margin-top:8px">The buyer can report that nobody came.</p>':''}
+    <div class="line"><img src="${esc(i.img)}" width="96" height="96" alt=""><div><h3>${esc(i.name)}${i.qty>1?` × ${i.qty}`:''}</h3><p>${work?`${dayText(i.date)}, ${i.time} to ${i.end}`:esc(i.option)}</p>${sellerTag(o,i)}</div><b>${money(cost(i))}</b></div>`+
+    (c?`<div class="claim"><h3>${open?'The buyer reported a problem':'Problem settled'}</h3><p><b>${esc(c.reason)}.</b> ${esc(c.text)}</p><p>They ask for: ${esc(c.want.toLowerCase())}.${c.photos?` ${c.photos} ${c.photos===1?'photo':'photos'} added.`:''}</p>
+      ${c.offer?`<blockquote><b>You offered ${money(c.offer.amount)}</b><br>${esc(c.offer.text)}</blockquote>`:''}${c.refused?`<blockquote><b>You refused</b><br>${esc(c.refused.text)}</blockquote>`:''}${c.agreed?`<blockquote><b>You agreed</b><br>${esc(c.agreed.text)}${c.agreed.by?`<br>By ${day(c.agreed.by)}.`:''}</blockquote>`:''}
+      ${open&&c.support?'<p><b>A support agent is deciding.</b> You will be told the result.</p>':open&&!c.offer&&!c.refused&&!c.agreed?`<p>Answer by ${day(plus(c.at,ANSWER_DAYS))}. After that, a support agent decides without you.</p>`:open&&c.agreed?.kind==='fix'?'<p>When the buyer confirms it is put right, you are paid.</p>':''}</div>`:'')+
+    `<p class="cash" style="margin-top:16px">${pay()}</p>
+    <section class="block"><h2>${work?'Where and what':'Buyer'}</h2><dl class="facts"><dt>Name</dt><dd>${esc(o.buyer)}</dd>${work||o.address?`<dt>Address</dt><dd>${esc(i.address||o.address)}</dd>`:''}${work?'':`<dt>${o.hand==='delivery'?'Delivery':'Collection'}</dt><dd>${o.hand==='delivery'?`You deliver, ${money(o.fee)} paid`:'The buyer collects'}</dd>`}${i.notes?`<dt>Notes</dt><dd>${esc(i.notes)}</dd>`:''}<dt>Order</dt><dd>${esc(o.id)}</dd></dl><p><a class="ask" href="${chatLink(talk.id?`id=${esc(talk.id)}`:`order=${esc(o.id)}`,'seller')}">Message the buyer${Chats.fresh(talk,'seller')?`<span class="tag act">${newText(Chats.fresh(talk,'seller'))}</span>`:''}</a></p>${others.length?`<p>Also in this order: ${others.join(', ')}</p>`:''}</section>
+    ${i.why&&closed(i)?`<p class="why">${esc(i.why.replace('You cancelled this.','The buyer cancelled this.').replace('The seller cancelled','You cancelled').replace('The seller did not','You did not'))}</p>`:''}
+    <section class="block"><h2>History</h2><ol class="track">${steps(o,i).map(([x,d,k])=>`<li class="${k}"><b>${x.replace('Confirmed by the seller',i.hist.confirmed?'You confirmed':'You confirm').replace('Seller paid','You are paid')}</b>${d?`<span>${d.replace(', or you get all your money back',', or the buyer is refunded')}</span>`:''}</li>`).join('')}</ol></section>
+    ${i.status==='confirmed'&&work&&!a.main.length?'<p class="why">You can start the job here from one hour before.</p>':''}
+    ${a.last?`<p class="last"><button class="link" type="button" data-act="${a.last}">${acts[a.last]().b}</button></p>`:''}
+    <p class="note">Sample order. Commission of 10% is an example. <a href="order.html?id=${esc(o.id)}">See it as the buyer</a></p>`;
+  $('bar').hidden=!a.main.length;
+  $('main-acts').innerHTML=a.main.map((k,x)=>`<button class="btn ${x?'quiet':''}" type="button" data-act="${k}">${acts[k]().b}</button>`).join('');
+  if(msg){ document.querySelector('h1').focus({preventScroll:true}); scrollTo(0,0); }
+}
+let act=null;
+if(!i) $('view').innerHTML='<div class="empty"><h1 class="small">This is not one of your orders</h1><p class="acts"><a class="btn" href="seller.html">See your work</a></p></div>';
+else {
+  draw();
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-act]'); if(!b) return;
+    act=acts[b.dataset.act]();
+    $('askh').textContent=act.h;
+    $('askf').innerHTML=act.f+`<p class="bad" id="err" role="alert"></p><div class="acts"><button class="btn ${act.danger?'danger':''}">${act.y}</button><button class="btn quiet" type="button" id="no">Go back</button></div>`;
+    $('no').onclick=()=>$('ask').close();
+    if($('files')) $('files').onchange=()=>{ $('thumbs').innerHTML=''; for(const f of [...$('files').files].slice(0,8)){ const im=new Image(); im.src=URL.createObjectURL(f); im.alt=f.name; $('thumbs').append(im); } };
+    if(act.ready) act.ready();
+    $('ask').showModal();
+  });
+  // Spaces alone are not an answer.
+  $('askf').addEventListener('input',e=>{ if(e.target.matches('textarea[required]')) e.target.setCustomValidity(!e.target.value.trim()?'Please write an answer.':letters(e.target.value)<+(e.target.dataset.min||0)?'Please write at least 10 characters.':''); });
+  $('askf').addEventListener('submit',e=>{
+    e.preventDefault();
+    const r=act.run();
+    if(r.error){ $('err').textContent=r.error; return; }
+    $('ask').close(); draw(r);
+  });
+}
+}
+</script>
+</body>
+</html>

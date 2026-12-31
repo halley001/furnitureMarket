@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Checkout | Furniture Market</title>
+<meta name="description" content="Enter your details, check the full cost and pay.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.step{padding-bottom:32px}
+.step+.step,#pay{border-top:1px solid var(--line);padding-top:30px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.shop+.shop{margin-top:26px}
+.shop h3{margin-bottom:6px}
+.held{background:var(--yellow);border-radius:var(--radius);padding:14px 18px;font-weight:600}
+.provider{margin:18px 0;padding:30px 22px;border:2px dashed #858c9b;border-radius:var(--radius);text-align:center}
+.provider p{color:var(--grey);margin:6px auto 0;max-width:42ch}
+.try{margin:0 0 22px;padding:16px 18px;background:#f3f4f7;border-radius:var(--radius)}
+.bad{color:#a3171f}
+@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="cart.html">Back to cart</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap" id="view"><div class="two">
+  <div>
+    <h1 class="small" style="margin-bottom:28px">Checkout</h1>
+    <form id="details">
+      <section class="step"><h2>Your details</h2>
+        <div class="pair">
+          <label for="name">Full name<input class="field" id="name" autocomplete="name" required></label>
+          <label for="phone">Phone, for the seller to reach you<input class="field" id="phone" type="tel" placeholder="6XX XX XX XX" autocomplete="tel" pattern="[0-9+\(\) \-]{6,20}" title="Use 6 to 20 digits" required></label>
+        </div>
+      </section>
+      <section class="step" id="shops"><h2>Delivery</h2><div id="hands"></div>
+        <div class="pair" id="where" style="margin-top:20px">
+          <label for="street">Quarter and landmark<input class="field" id="street" placeholder="Blue gate behind the church" autocomplete="street-address" required></label>
+          <label for="town">Town or area<input class="field" id="town" list="towns" autocomplete="address-level2" required></label>
+        </div>
+        <label class="tick" style="margin-top:12px"><input type="checkbox" id="keep"><span>Save this address in my account</span></label>
+        <p class="status bad" id="cover" role="alert"></p>
+      </section>
+      <button class="btn">Continue to payment</button>
+    </form>
+    <section id="review" hidden><h2>Your details</h2><p id="rev"></p><button class="link" type="button" id="change">Change details</button></section>
+    <section id="pay" hidden>
+      <h2 tabindex="-1" id="payh">Payment</h2>
+      <p class="held" id="held"></p>
+      <div id="open">
+        <fieldset class="choice" id="pays" style="margin:20px 0 16px"><legend>How do you want to pay?</legend>
+          <label><input type="radio" name="pay" value="mtn" checked><span>MTN Mobile Money</span></label>
+          <label><input type="radio" name="pay" value="orange"><span>Orange Money</span></label>
+          <label><input type="radio" name="pay" value="card"><span>Card</span></label></fieldset>
+        <div class="provider"><h3>The payment provider's secure form goes here</h3><p id="payhow"></p></div>
+        <div class="try"><fieldset class="choice"><legend>Design preview: what should happen?</legend>
+          <label><input type="radio" name="try" value="ok" checked><span>Payment works</span></label>
+          <label><input type="radio" name="try" value="declined"><span>Payment refused</span></label>
+          <label><input type="radio" name="try" value="late"><span>Time runs out</span></label>
+        </fieldset></div>
+        <button class="btn wide" type="button" id="go"></button>
+        <p style="margin-top:12px">We hold your payment. Each seller is paid when you accept what you received, or three days after you receive it if you report no problem.</p>
+        <p id="soon" style="margin-top:12px;font-weight:600" hidden>Your booking starts in less than 24 hours. If you cancel it, half the price goes to the carpenter.</p>
+      </div>
+      <button class="btn" type="button" id="again" style="margin-top:18px" hidden>Reserve again</button>
+      <p class="status bad" id="msg" role="alert"></p>
+    </section>
+  </div>
+  <aside class="sum" aria-label="Order summary"><h2>Summary</h2><div id="sum"></div><p>This is the full cost, with delivery. VAT is included where the seller charges it.</p></aside>
+</div></div>
+</main>
+<footer><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
+  <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
+</div></footer>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script>
+{
+let deadline=0, timer, busy=false;
+const clock=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+const pay=()=>document.querySelector('[name=pay]:checked').value;
+function how(){ $('payhow').textContent=pay()==='card'?'Card details are typed into the provider\'s own form, so this site never sees them.':'You enter your mobile money number there, then confirm with your PIN on your own phone. We never ask for your PIN.'; }
+// Prices only, so that a choice being pressed is never replaced while the town changes.
+function sums(){
+  $('sum').innerHTML=totals(Cart.groups(),Cart.total());
+  $('go').textContent=`Pay ${money(Cart.total())}`;
+  document.querySelectorAll('[data-fee]').forEach(x=>{ x.textContent=sendText(x.dataset.fee); });
+}
+function setTown(){ Cart.data.town=$('town').value.trim(); Cart.save(); sums(); }
+function draw(){
+  const groups=Cart.groups(), goods=groups.filter(g=>g.hand);
+  sums();
+  $('hands').innerHTML=goods.map((g,n)=>`<div class="shop"><h3>${esc(g.seller)}</h3>${handChoice(g,n)}</div>`).join('');
+  $('shops').hidden=!goods.length;
+  const deliver=goods.some(g=>g.hand==='delivery');
+  $('where').hidden=!deliver;
+  $('street').disabled=$('town').disabled=!deliver;
+  return deliver;
+}
+function reserve(){
+  deadline=Date.now()+HOLD_MINUTES*60000;
+  $('soon').hidden=!Cart.data.items.some(startsSoon);
+  $('msg').textContent=''; $('open').hidden=false; $('again').hidden=true;
+  clearInterval(timer); timer=setInterval(tick,1000); tick();
+}
+function tick(){
+  const left=Math.max(0,deadline-Date.now());
+  if(left) $('held').textContent=`Reserved for you until ${clock(deadline)}, ${Math.ceil(left/60000)} min left.`;
+  else if(!busy) expire();
+}
+function expire(){
+  clearInterval(timer);
+  $('held').textContent='The reservation has ended.';
+  $('open').hidden=true; $('again').hidden=false;
+  $('msg').textContent='Time ran out, and nothing was charged. Reserve again to continue; the items must still be free.';
+  $('again').focus();
+}
+if(!Cart.count()){ $('view').innerHTML=emptyCart; $('samples').onclick=()=>{ addSamples(); location.reload(); }; }
+else {
+  const me=Account.user||{}, home=me.addresses?.find(a=>a.town.toLowerCase()===Cart.data.town.toLowerCase())||(!Cart.data.town&&me.addresses?.[0]);
+  $('name').value=me.name||''; $('phone').value=me.phone||''; $('street').value=home?.street||''; $('town').value=home?.town||Cart.data.town;
+  setTown(); draw(); how();
+  $('pays').addEventListener('change',how);
+  $('hands').addEventListener('change',e=>{
+    const {seller}=e.target.dataset, {value}=e.target;
+    Cart.setHand(seller,value); $('cover').textContent=''; draw();
+    [...document.querySelectorAll('[data-seller]')].find(i=>i.dataset.seller===seller&&i.value===value).focus();
+  });
+  $('town').addEventListener('input',()=>{ $('cover').textContent=''; });
+  $('town').addEventListener('change',()=>{ setTown(); const t=Cart.data.town; if(t&&!placeOf(t)) $('cover').textContent=`${unknownTown(t)} Otherwise the price for the rest of Cameroon applies.`; });
+  $('details').addEventListener('submit',e=>{
+    e.preventDefault();
+    const deliver=!$('where').hidden&&!$('shops').hidden, v=id=>$(id).value.trim();
+    if(deliver) setTown();
+    const far=deliver&&Cart.groups().find(g=>g.far);
+    if(far){ $('cover').textContent=`${far.seller} does not deliver to ${v('town')}. Choose to collect it, or use another address.`; $('town').focus(); return; }
+    $('rev').textContent=[v('name'),v('phone'),deliver?`${v('street')}, ${v('town')}`:''].filter(Boolean).join(' · ');
+    $('details').hidden=true; $('review').hidden=$('pay').hidden=false;
+    reserve(); $('payh').focus();
+  });
+  $('change').onclick=()=>{ if(busy) return; clearInterval(timer); $('details').hidden=false; $('review').hidden=$('pay').hidden=true; $('name').focus(); };
+  $('again').onclick=()=>{ reserve(); $('payh').focus(); };
+  $('go').onclick=()=>{
+    const result=document.querySelector('[name=try]:checked').value;
+    $('msg').textContent='';
+    if(result==='late'){ deadline=0; expire(); return; }
+    busy=true; $('go').disabled=true; $('go').textContent=pay()==='card'?'Paying…':'Confirm on your phone…';
+    setTimeout(()=>{
+      busy=false; $('go').disabled=false;
+      if(result==='declined'){ $('go').textContent=`Pay ${money(Cart.total())}`; $('msg').textContent=`The payment was refused and nothing was charged. Check your balance, or pay another way. Your items stay reserved until ${clock(deadline)}.`; return; }
+      const groups=Cart.groups(), deliver=groups.some(g=>g.hand==='delivery');
+      const address=deliver?`${$('street').value.trim()}, ${$('town').value.trim()}`:'';
+      Orders.place(groups,address,$('name').value.trim(),Account.user.id,pay());
+      if($('keep').checked&&deliver) Account.user.addresses.push({label:'',street:$('street').value.trim(),town:$('town').value.trim(),notes:''});
+      Account.user.phone||=$('phone').value.trim(); Account.save();
+      sessionStorage.setItem('fm-order',JSON.stringify({groups,total:Cart.total(),address}));
+      Cart.clear();
+      location.replace('confirmation.html');
+    },900);
+  };
+}
+}
+</script>
+</body>
+</html>
