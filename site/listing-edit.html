@@ -66,6 +66,7 @@ select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="orders.js"></script>
@@ -85,6 +86,7 @@ const select=(name,label,opts,cur)=>`<label>${label}<select class="field" name="
 const gets=p=>p>0?`You receive ${money(earns(p))} after commission.`:'';
 const stockField=(v,n)=>d.kind==='made_to_order'?number(`lead${n}`,'Days to make it',v.lead,'days',{whole:true,min:1}):d.kind==='ready_stock'?number(`stock${n}`,'How many you have',v.stock,'',{whole:true}):'';
 
+const settings='<p><a href="shop-settings.html" style="display:inline-flex;align-items:center;min-height:44px">Shop settings</a></p>';
 const screens={
   type:{h:'What are you adding?',html:()=>`<fieldset class="choice big"><legend class="hint">You can stop at any time and continue later.</legend>
     <label><input type="radio" name="type" value="product"><span>Furniture<small>Something you have, make to order or sell second-hand</small></span></label>
@@ -109,12 +111,12 @@ const screens={
     read:(g,all)=>{ size(d.versions[0],g,0); d.materials=all('materials'); d.assembly=g('assembly'); }},
   price:{h:()=>d.type==='service'?'Price, time and place':'Price'+(d.kind==='made_to_order'?' and time':d.kind==='ready_stock'?' and stock':''),html:()=>d.type==='service'
     ?`<div>${number('price','Fixed price',d.price,'FCFA',{whole:true})}<p class="hint gets" data-gets="price">${gets(d.price)}</p></div>${select('minutes','How long does it take?',Object.entries(DURATIONS),d.minutes)}
-      ${pick('areas','Where do you do this job?',AREAS.map(a=>[a,a]),d.areas,'checkbox')}<p class="tips">Buyers can book when you are free in your working hours: Monday to Saturday, 08:00 to 17:00.</p>`
+      ${pick('areas','Where do you do this job?',AREAS.map(a=>[a,a]),d.areas,'checkbox')}<div class="tips">Buyers can book when you are free in your working hours:${hoursList(seller)}${settings}</div>`
     :d.versions.map((v,n)=>`<div class="${d.versions.length>1?'ver':''}" style="${d.versions.length>1?'':'display:grid;gap:16px'}">${d.versions.length>1?`<h2>${n?`Version ${n+1}`:'Main version'}${n?`<button class="link" type="button" data-cut="${n}" aria-label="Remove version ${n+1}">Remove</button>`:''}</h2>${fld(`name${n}`,'Name, optional',v.name,{hint:'For example a colour. If empty, buyers see the size.',attr:'maxlength="40"'})}`:''}
         ${n?`<div class="trio">${number(`w${n}`,'Width',v.w,'cm')}${number(`d${n}`,'Depth',v.d,'cm')}${number(`h${n}`,'Height',v.h,'cm')}</div>${number(`kg${n}`,'Weight',v.kg,'kg')}`:''}
         <div class="${stockField(v,n)?'duo':''}">${number(`price${n}`,'Price',v.price,'FCFA',{whole:true})}${stockField(v,n)}</div><p class="hint gets" data-gets="price${n}">${gets(v.price)}</p></div>`).join('')+
       (d.kind==='pre_owned'?'<p class="tips">A second-hand piece is one of a kind, so it is sold once and then leaves the site.</p>':'<div><button class="btn quiet" type="button" id="more">Add another size or colour</button></div>')+
-      '<p class="tips">Buyers also pay for delivery: '+(DELIVERY[seller]?deliveryText(seller):'a price you set')+'. They can collect it free in '+HOME[seller]+'. This comes from your delivery settings.</p>',
+      `<div class="tips">${canSend(seller)?`<p>Buyers also pay for delivery: ${deliveryText(seller)}.</p>`:'<p>You do not deliver yet.</p>'}<p>${canCollect(seller)?`They can collect it free in ${homeOf(seller)}.`:'Buyers cannot collect from you.'}</p>${settings}</div>`,
     read:(g,all)=>{ if(d.type==='service'){ d.price=num(g('price')); d.minutes=num(g('minutes')); d.areas=all('areas'); return; }
       d.versions.forEach((v,n)=>{ if(d.versions.length>1) v.name=g(`name${n}`); if(n) size(v,g,n); v.price=num(g(`price${n}`)); if(d.kind==='made_to_order') v.lead=num(g(`lead${n}`)); if(d.kind==='ready_stock') v.stock=num(g(`stock${n}`)); }); }},
   check:{h:'Check your listing',html:()=>{

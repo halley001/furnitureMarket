@@ -43,6 +43,7 @@
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script>
@@ -75,6 +76,7 @@ $('view').addEventListener('change',e=>{
 });
 draw();
 if(Cart.dropped) $('say').textContent='A booking was removed because its time has passed.';
+else if(Cart.closed) $('say').textContent='A booking was removed because the carpenter no longer works at that time. Choose another time.';
 }
 </script>
 </body>

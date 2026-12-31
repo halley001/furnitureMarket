@@ -83,6 +83,7 @@
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="orders.js"></script>
@@ -146,7 +147,7 @@ else {
     const deliver=!$('where').hidden&&!$('shops').hidden, v=id=>$(id).value.trim();
     if(deliver) setTown();
     const far=deliver&&Cart.groups().find(g=>g.far);
-    if(far){ $('cover').textContent=`${far.seller} does not deliver to ${v('town')}. Choose to collect it, or use another address.`; $('town').focus(); return; }
+    if(far){ $('cover').textContent=canCollect(far.seller)?`${far.seller} does not deliver to ${v('town')}. Choose to collect it, or use another address.`:`${far.seller} does not deliver to ${v('town')}. Use another address, or remove the item from your cart.`; $('town').focus(); return; }
     $('rev').textContent=[v('name'),v('phone'),deliver?`${v('street')}, ${v('town')}`:''].filter(Boolean).join(' · ');
     $('details').hidden=true; $('review').hidden=$('pay').hidden=false;
     reserve(); $('payh').focus();

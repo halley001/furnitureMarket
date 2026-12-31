@@ -457,7 +457,7 @@ Taken from the carpenter's workshop: chalk-line blue, tape-measure yellow and pl
 
 ### Page designs
 
-These are working drafts with sample content. They do not call the API yet. Every page is in English, French and Simplified Chinese: [`site/lang.js`](../site/lang.js) holds the language choice, and [`site/lang-fr.js`](../site/lang-fr.js) and [`site/lang-zh.js`](../site/lang-zh.js) hold the texts. The sample cart is kept in the browser by [`site/cart.js`](../site/cart.js), the sample orders by [`site/orders.js`](../site/orders.js), the sample listings by [`site/listings.js`](../site/listings.js), the sample messages by [`site/chats.js`](../site/chats.js), and the sample accounts by [`site/account.js`](../site/account.js), which never stores or checks a password; buyer and seller pages share them. Card fields are left out on purpose: they belong to the payment provider's own form (FR-60). The 10% tax is an example until Q1 and Q7 are answered.
+These are working drafts with sample content. They do not call the API yet. Every page is in English, French and Simplified Chinese: [`site/lang.js`](../site/lang.js) holds the language choice, and [`site/lang-fr.js`](../site/lang-fr.js) and [`site/lang-zh.js`](../site/lang-zh.js) hold the texts. The sample shop settings are kept in the browser by [`site/shops.js`](../site/shops.js), the sample cart by [`site/cart.js`](../site/cart.js), the sample orders by [`site/orders.js`](../site/orders.js), the sample listings by [`site/listings.js`](../site/listings.js), the sample messages by [`site/chats.js`](../site/chats.js), and the sample accounts by [`site/account.js`](../site/account.js), which never stores or checks a password; buyer and seller pages share them. Card fields are left out on purpose: they belong to the payment provider's own form (FR-60). The 10% commission, and which sample sellers charge VAT, are examples (Q7).
 
 | Page | File | What it settles |
 |---|---|---|
@@ -478,6 +478,7 @@ These are working drafts with sample content. They do not call the API yet. Ever
 | Report a problem | [`site/problem.html`](../site/problem.html) | Offers only the reasons and outcomes allowed for that item today (BR-11, BR-12, BR-20), then freezes the money (UC-05) |
 | Seller: your work | [`site/seller.html`](../site/seller.html) | One list for orders and bookings, sorted by what needs doing first. Late work is at the top |
 | Seller: one item | [`site/seller-order.html`](../site/seller-order.html) | The next action stays at the bottom of the phone screen. Covers confirming or declining (FR-50, BR-03), sending, proof of delivery by code or photo (FR-52), finishing with photos (FR-54), cancelling (BR-12) and answering a problem (UC-05, BR-19) |
+| Seller: shop settings | [`site/shop-settings.html`](../site/shop-settings.html) | Town, delivery prices and towns, pickup (FR-51, BR-22), working hours and days off (FR-14), and the towns for jobs. The parts a seller does not use are folded away. Unsaved changes are kept, and booked jobs that now fall outside the hours are listed after saving |
 | Seller: listings | [`site/listings.html`](../site/listings.html) | Grouped by [listing state](02-requirements-model.md#listing): not finished, being checked, for sale, paused. Pause, resume, archive (FR-10) and the reviewer's request for a change (FR-17) |
 | Seller: add or edit a listing | [`site/listing-edit.html`](../site/listing-edit.html) | One short step per screen, saved as the seller types: photos, description, size (furniture only), price, check. Furniture records type, size, weight, material, assembly and versions (FR-11, FR-12); a service records a fixed price, duration, area and what is included (FR-13) |
 
@@ -487,7 +488,11 @@ Choices made in these pages that the requirements do not settle yet:
 - A refund for a faulty or missing order includes the delivery charge. A return because the buyer changed their mind does not.
 - A job can be started from one hour before its booked time.
 - Changes to a listing that is already for sale go live when the seller saves them, without a new check. Orders already placed keep the old details.
-- Each seller sets three delivery prices: near them, the rest of the South West Region, and the rest of Cameroon. A seller can leave the last one out. The cart shows "From" until the buyer gives a town.
+- Each seller sets three delivery prices: near them, the rest of the South West Region, and the rest of Cameroon. In each zone they can untick towns they do not go to, and a price of 0 means free delivery. The cart shows "From" until the buyer gives a town.
+- New settings apply at once to what buyers see. Orders and bookings already made do not change. A booking still in a cart is removed if the seller closes that time.
+- A seller has one opening and one closing time per day, and one crew. The `working_hours` table already allows a lunch break and more crews.
+- Start times follow one another from opening time. They are at least one hour apart, and further apart for longer jobs.
+- Pickup hours are the working hours. The buyer and the seller still agree the day.
 - Towns are chosen from a list. For a town we do not know, checkout asks the buyer to check the spelling and uses the price for the rest of Cameroon.
 - A refund goes back to the mobile money account or card that paid.
 - What people type in a message is shown as typed, in the language they wrote it in. Only ready-made messages are translated. Automatic translation would need an outside service.

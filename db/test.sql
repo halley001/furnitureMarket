@@ -192,6 +192,12 @@ SELECT pg_temp.refuse('mixing currencies in a transaction', '23503',
 SELECT pg_temp.refuse('editing the ledger', '23001', $$UPDATE ledger_entry SET amount_minor = 1$$);
 SELECT pg_temp.refuse('deleting from the ledger', '23001', $$DELETE FROM ledger_entry$$);
 
+-- Seller settings
+SELECT pg_temp.refuse('pickup without a place', '23514',
+  $$UPDATE seller SET offers_pickup = true WHERE id = '00000000-0000-0000-0000-000000000051'$$);
+SELECT pg_temp.refuse('closing before opening', '23514',
+  $$INSERT INTO working_hours (crew_id, weekday, opens, closes) SELECT id, 7, '17:00', '08:00' FROM crew LIMIT 1$$);
+
 -- Messages and reports
 INSERT INTO conversation (id, buyer_id, seller_id, listing_id) VALUES
   ('00000000-0000-0000-0000-000000000121', '00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-000000000051', '00000000-0000-0000-0000-000000000011');

@@ -51,6 +51,7 @@
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="orders.js"></script>
@@ -92,7 +93,7 @@ const acts={
   address:n=>{ const a=u.addresses[n]||{}; ask(u.addresses[n]?'Change this address':'Add an address',text('st','Quarter and landmark',a.street,'autocomplete="street-address" maxlength="200" required')+text('tn','Town or area',a.town,'list="towns" autocomplete="address-level2" maxlength="100" required')+text('lb','Name, optional',a.label,'placeholder="Home, work" maxlength="40"')+text('nt','Getting in, optional',a.notes,'placeholder="Floor, lift, parking" maxlength="200"'),'Save',()=>{ if(!v('st')||!v('tn')) return {error:'Enter the quarter and the town.'}; u.addresses[n]={street:v('st'),town:v('tn'),label:v('lb'),notes:v('nt')}; return 'Your address is saved.'; }); },
   drop:n=>ask('Remove this address?',`<p>${esc(u.addresses[n].street)}, ${esc(u.addresses[n].town)}. Orders already placed keep it.</p>`,'Remove',()=>{ u.addresses.splice(n,1); return 'The address is removed.'; },true),
   download(){
-    const {cart,...mine}=u, file=new Blob([JSON.stringify({account:mine,orders:Orders.list.filter(o=>Account.owns(o)),messages:Chats.of('buyer')},null,2)],{type:'application/json'}), a=document.createElement('a');
+    const {cart,...mine}=u, file=new Blob([JSON.stringify({account:mine,orders:Orders.list.filter(o=>Account.owns(o)),messages:Chats.of('buyer'),shop:u.shop?.name?Shops.of(u.shop.name):undefined},null,2)],{type:'application/json'}), a=document.createElement('a');
     a.href=URL.createObjectURL(file); a.download='furniture-market-my-data.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); $('say').textContent='Your file is ready.';
   },
   delete(){

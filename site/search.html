@@ -114,6 +114,7 @@ select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="listings.js"></script>
@@ -208,7 +209,7 @@ function drawFilters(){
 
 function card({l,d,far,vs}){
   const v=vs[0], p=known(S), service=d.type==='service', prices=new Set(vs.map(x=>x.price)).size>1;
-  const reach=!p?(service?`Works in ${areasText(d.areas)}`:HOME[l.seller]?`From ${HOME[l.seller]}`:''):service?(far?`Does not work in ${p}`:`Works in ${p}`):far?`Does not deliver to ${p}. Collect in ${HOME[l.seller]}.`:`Delivery to ${p}: ${money(feeTo(l.seller,p))}`;
+  const reach=!p?(service?`Works in ${areasText(d.areas)}`:homeOf(l.seller)?`From ${homeOf(l.seller)}`:''):service?(far?`Does not work in ${p}`:`Works in ${p}`):far?canCollect(l.seller)?`Does not deliver to ${p}. Collect in ${homeOf(l.seller)}.`:`Does not deliver to ${p}`:feeTo(l.seller,p)?`Delivery to ${p}: ${money(feeTo(l.seller,p))}`:`Free delivery to ${p}`;
   const link=pageOf(l)+(service?'':`&v=${d.versions.indexOf(v)}`)+(p?`&place=${encodeURIComponent(p)}`:'');
   return `<li><a class="hit" href="${esc(link)}"><img src="${esc(d.photos[0]?.src||'')}" width="300" height="300" alt="" loading="lazy">
     <div><span class="tag${service?' act':''}">${service?'Service':'Furniture'}</span><h2>${esc(d.title)}</h2>

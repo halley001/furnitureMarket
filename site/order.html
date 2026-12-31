@@ -41,6 +41,7 @@
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="orders.js"></script>
@@ -83,7 +84,7 @@ function draw(msg){
         <p class="cash">${moneyLine(i)}</p>${claimBox(i,n)}${acts?`<div class="acts">${acts}</div>`:''}${why(i)?`<p class="why">${why(i)}</p>`:''}</section>`;
     }).join('')+
     `</div><aside class="sum" aria-label="Order summary"><h2>Summary</h2>${totals([{seller:o.seller,items:o.items,hand:o.hand,fee:o.fee,total:o.items.reduce((n,i)=>n+cost(i),0)+o.fee}],o.items.reduce((n,i)=>n+cost(i),0)+o.fee,'Total paid')}
-    ${back?`<p><b>Refunded: ${money(back)}</b></p>`:''}<p>Ordered on ${day(o.placed)}.</p>${o.address?`<p>Delivery to ${esc(o.address)}.</p>`:''}</aside></div>`;
+    ${back?`<p><b>Refunded: ${money(back)}</b></p>`:''}<p>Ordered on ${day(o.placed)}.</p>${o.address?`<p>Delivery to ${esc(o.address)}.</p>`:''}${o.at&&o.items.some(i=>i.type==='product'&&!closed(i))?`<p>Collect it here: <b data-typed>${esc(o.at)}</b></p><p>Open:</p>${hoursList(o.seller)}`:''}</aside></div>`;
   if(msg){ document.querySelector('h1').focus({preventScroll:true}); scrollTo(0,0); }
 }
 const asks={

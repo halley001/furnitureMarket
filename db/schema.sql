@@ -68,9 +68,13 @@ CREATE TABLE seller (
   payouts_paused_until timestamptz,              -- after a change of payout details
   tax_number          text,
   vat_registered      boolean NOT NULL DEFAULT false,
+  offers_pickup       boolean NOT NULL DEFAULT false,
+  pickup_place        text,                      -- quarter, landmark and town; shown only after payment (BR-22)
+  job_area            geography(MultiPolygon, 4326),  -- where new services start; each service has its own area
   created_at          timestamptz NOT NULL DEFAULT now(),
   updated_at          timestamptz NOT NULL DEFAULT now(),
   CHECK (NOT vat_registered OR tax_number IS NOT NULL),
+  CHECK (NOT offers_pickup OR pickup_place IS NOT NULL),
   CHECK (status NOT IN ('rejected', 'suspended') OR status_reason IS NOT NULL)
 );
 
@@ -334,11 +338,11 @@ CREATE TABLE orders (
   seller_id        uuid NOT NULL REFERENCES seller,
   currency         currency_code NOT NULL,
   handover         text CHECK (handover IN ('delivery', 'pickup')),   -- null if the order has no products
-  address_snapshot jsonb,                        -- delivery address; the address of work is on the booking
+  address_snapshot jsonb,                        -- delivery address or pickup place; the address of work is on the booking
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now(),
   UNIQUE (id, seller_id),
-  CHECK (handover IS DISTINCT FROM 'delivery' OR address_snapshot IS NOT NULL)
+  CHECK (handover IS NULL OR address_snapshot IS NOT NULL)
 );
 CREATE INDEX ON orders (buyer_id, created_at DESC);
 CREATE INDEX ON orders (seller_id, created_at DESC);

@@ -53,6 +53,7 @@ h1{overflow-wrap:anywhere}
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="listings.js"></script>
@@ -63,7 +64,7 @@ const from=new URLSearchParams(location.search), l=Listings.open(from.get('id')|
 if(!l) $('main').innerHTML=notForSale('product');
 else{
 const d=l.data, made=d.kind==='made_to_order', used=d.kind==='pre_owned', apart=d.assembly==='yes', many=d.versions.length>1;
-const home=HOME[l.seller], ok=d.versions.some(v=>canBuy(d,v));
+const home=homeOf(l.seller), send=canSend(l.seller), fetch=canCollect(l.seller), ok=d.versions.some(v=>canBuy(d,v));
 let v=d.versions[+from.get('v')]; if(!v||!canBuy(d,v)) v=d.versions.find(x=>canBuy(d,x))||d.versions[0];
 document.title=`${d.title} | Furniture Market`;
 
@@ -76,11 +77,11 @@ $('main').innerHTML=`<div class="wrap top"><ol class="crumbs" aria-label="You ar
     ${many?`<fieldset class="choice"><legend>${d.versions.some(x=>(x.name||'').trim())?'Choose one':'Size'}</legend>${d.versions.map((x,n)=>`<label><input type="radio" name="v" value="${n}" ${x===v?'checked':''} ${canBuy(d,x)?'':'disabled'}><span>${esc(versionName(x))}<small>${canBuy(d,x)?money(x.price):'Sold out'}</small></span></label>`).join('')}</fieldset>`:''}
     <p class="about">${esc(d.text)}</p>
     <div class="reach">
-      <div class="row"><label for="town">Your town or area<input class="field" id="town" list="towns" autocomplete="address-level2" placeholder="Check the delivery cost"></label><button class="btn quiet" type="button" id="check">Check</button></div>
-      <p class="status" id="reach" role="status">Delivered by the seller, or collect it free in ${home}.</p>
+      <div class="row" ${send?'':'hidden'}><label for="town">Your town or area<input class="field" id="town" list="towns" autocomplete="address-level2" placeholder="Check the delivery cost"></label><button class="btn quiet" type="button" id="check">Check</button></div>
+      <p class="status" id="reach" role="status">${send?(fetch?`Delivered by the seller, or collect it free in ${home}.`:'Delivered by the seller. You cannot collect it.'):`The seller does not deliver. Collect it free in ${home}.`}</p>
       <fieldset class="choice" id="hand" hidden><legend>How will you get it?</legend>
         <label><input type="radio" name="hand" value="delivery" checked><span>Delivery<small id="fee"></small></span></label>
-        <label><input type="radio" name="hand" value="collect"><span>I collect it<small>Free</small></span></label>
+        ${fetch?'<label><input type="radio" name="hand" value="collect"><span>I collect it<small>Free</small></span></label>':''}
       </fieldset>
     </div>
     <div><p id="have" style="font-weight:600;margin-bottom:12px"></p><button class="btn wide" ${ok?'':'hidden'}>Add to cart</button><p class="status" id="added" role="status"></p><p><a class="ask" href="chat.html?listing=${esc(l.id)}">Ask the seller a question</a></p></div>
@@ -104,11 +105,11 @@ $('main').innerHTML=`<div class="wrap top"><ol class="crumbs" aria-label="You ar
 <section class="sec"><div class="wrap more">
   <div><h2>Details</h2><dl class="facts" id="facts"></dl></div>
   <div><h2>Delivery and returns</h2>
-    <p>${made?'The seller makes it for you, then agrees a delivery day with you.':'The seller agrees a delivery day with you and brings it to your address.'} ${apart?'It arrives in parts, and you put it together.':'Measure your doors and stairs first, because it arrives in one piece.'}</p>
+    <p>${send?(made?'The seller makes it for you, then agrees a delivery day with you.':'The seller agrees a delivery day with you and brings it to your address.'):made?'The seller makes it for you, then agrees a collection day with you.':'You agree a collection day with the seller.'} ${apart?'It arrives in parts, and you put it together.':'Measure your doors and stairs first, because it arrives in one piece.'}</p>
     ${apart?`<p><a href="search.html?cat=Assembly" style="display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:600">Find a carpenter to assemble it</a></p>`:''}
     <p>${made?'You can cancel free of charge until the seller starts making it. Because it is made for you, you can return it only if it is faulty or not as described.':'You can cancel free of charge until it is sent, and return it within 15 days of delivery. You pay the return transport unless it is faulty or not as described.'}</p>
   </div>
-  <div><h2>The seller</h2><p>${esc(l.seller)} works from ${home}. Delivery costs ${deliveryText(l.seller)}.</p>${moreFrom(l)}</div>
+  <div><h2>The seller</h2><p>${esc(l.seller)} works from ${home}.${send?` Delivery costs ${deliveryText(l.seller)}.`:''}</p>${fetch?`<p>Collection hours:</p>${hoursList(l.seller)}`:''}${moreFrom(l)}</div>
   <div><h2>Reviews</h2><p>${l.rating?`${l.rating[0]} of 5, from ${l.rating[1]} buyers.`:'No reviews yet.'} Only people who have bought this can review it.</p>
     <p class="note">Sample listing: the seller, ratings, sizes and prices are examples.</p></div>
 </div></section>`;
@@ -140,8 +141,8 @@ function update(){
 function check(){
   const town=$('town').value.trim(), can=town&&delivers(l.seller,town);
   $('hand').hidden=!can;
-  if(can) $('fee').textContent=money(feeTo(l.seller,town));
-  $('reach').textContent=can?`Delivery to ${placeOf(town)||town} costs ${money(feeTo(l.seller,town))}.${placeOf(town)?'':' Check the spelling if you live nearer: we do not know this town.'}`:town&&!placeOf(town)?unknownTown(town):town?`The seller does not deliver to ${town}. You can collect it free in ${home}.`:'Enter your town or area first.';
+  if(can) $('fee').textContent=feeTo(l.seller,town)?money(feeTo(l.seller,town)):'Free';
+  $('reach').textContent=can?`${feeTo(l.seller,town)?`Delivery to ${placeOf(town)||town} costs ${money(feeTo(l.seller,town))}.`:`Delivery to ${placeOf(town)||town} is free.`}${placeOf(town)?'':' Check the spelling if you live nearer: we do not know this town.'}`:town&&!placeOf(town)?unknownTown(town):town?fetch?`The seller does not deliver to ${town}. You can collect it free in ${home}.`:`The seller does not deliver to ${town}, and you cannot collect it.`:'Enter your town or area first.';
   if(!town) $('town').focus();
 }
 form.addEventListener('change',e=>{ if(e.target.name==='v'){ v=d.versions[+e.target.value]; update(); } });
@@ -152,6 +153,7 @@ $('town').addEventListener('input',()=>{ $('hand').hidden=true; $('reach').textC
 form.addEventListener('submit',e=>{
   e.preventDefault(); if(!ok) return;
   const town=$('hand').hidden?'':$('town').value.trim(), typed=$('town').value.trim(), stock=made?MAX_MADE:v.stock;
+  if(send&&!fetch&&typed&&!delivers(l.seller,typed)){ $('added').textContent=`The seller does not deliver to ${typed}, and you cannot collect it.`; return; }
   const added=Cart.add({key:`${l.id}:${optionText(v)}`,type:'product',kind:made?'made':'stock',name:d.title,option:optionText(v),price:v.price,stock,
     seller:l.seller,url:`${pageOf(l)}&v=${d.versions.indexOf(v)}`,img:photo(d.photos[0].src,300)});
   if(town){ Cart.data.town=town; Cart.setHand(l.seller,form.elements.hand.value); }
@@ -159,7 +161,7 @@ form.addEventListener('submit',e=>{
   $('added').innerHTML=(added?`Added${many?`: ${esc(versionName(v))}`:' to your cart'}.`:made?`You can order up to ${stock} at once.`:`Your cart already has ${stock===1?'the only one':`all ${stock} in stock`}.`)+' <a href="cart.html">View cart</a>';
 });
 const place=from.get('place')||Account.user?.addresses[0]?.town;
-if(place){ $('town').value=place; check(); }
+if(place&&send){ $('town').value=place; check(); }
 update();
 }
 }

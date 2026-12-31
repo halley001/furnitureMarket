@@ -58,6 +58,7 @@
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script src="orders.js"></script>
@@ -91,6 +92,7 @@ $('main').innerHTML=`<section class="intro"><div class="wrap">
     <div class="step" id="when"><h2>When suits you?</h2>
       <fieldset class="choice days" id="days"><legend>Day</legend></fieldset>
       <fieldset class="choice times" id="times"><legend id="tl">Start time</legend></fieldset>
+      <p id="none" hidden>There are no free times in the next 14 days. Ask the carpenter a question, or look again later.</p>
     </div>
     <div class="step"><h2>What should the carpenter know?</h2>
       <label for="notes">Notes, optional<textarea class="field" id="notes" rows="4" maxlength="500" placeholder="What needs doing, which floor, where to park"></textarea></label>
@@ -113,20 +115,18 @@ $('main').innerHTML=`<section class="intro"><div class="wrap">
 
 wireGallery($('photos'),d);
 const form=$('book');
-const mins=t=>+t.slice(0,2)*60+ +t.slice(3), clock=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
-// Working hours are 08:00 to 17:00, Monday to Saturday, so a long job has fewer start times.
-const starts=['08:00','10:00','13:00','15:00'].filter(t=>mins(t)+d.minutes<=17*60);
-const end=t=>clock(mins(t)+d.minutes);
+const mins=minutesOf, shop=Shops.of(l.seller), end=t=>timeOf(mins(t)+d.minutes);
 const iso=x=>[x.getFullYear(),x.getMonth()+1,x.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
 // A carpenter does one job at a time: look at jobs already booked, and those in this cart.
 const clash=(list,date,t)=>list.some(i=>i.type==='service'&&i.date===date&&mins(i.time)<mins(t)+d.minutes&&mins(t)<mins(i.end));
 const booked=Orders.list.filter(o=>o.seller===l.seller).flatMap(o=>o.items).filter(i=>!closed(i));
 const inCart=()=>Cart.data.items.filter(i=>i.seller===l.seller);
 const today=new Date(), shift=+l.id.slice(2)-2;
-// Fourteen days from tomorrow. The pattern of taken times is an example.
+// Fourteen days from tomorrow, in the carpenter's working hours. The samples also have some example times taken.
 const days=Array.from({length:14},(_,i)=>{
   const x=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1+i);
-  return {d:x, free:x.getDay()===0?[]:starts.filter((t,n)=>(i*3+n*2+shift)%5>1&&!clash(booked,iso(x),t))};
+  const all=startsOn(shop,iso(x),d.minutes);
+  return {d:x, all, free:all.filter((t,n)=>((i*3+n*2+shift)%5>1||!l.seller.startsWith('Sample '))&&!clash(booked,iso(x),t))};
 });
 const fmt=(x,o)=>new Intl.DateTimeFormat(LOCALE,o).format(x);
 let checked=false, day=days.findIndex(x=>x.free.length), time='';
@@ -138,7 +138,8 @@ $('days').insertAdjacentHTML('beforeend',days.map(({d:x,free},i)=>`<label><input
 
 function showTimes(){
   $('times').querySelectorAll('label').forEach(x=>x.remove());
-  $('times').insertAdjacentHTML('beforeend',starts.map(t=>{
+  if(day<0) return;
+  $('times').insertAdjacentHTML('beforeend',days[day].all.map(t=>{
     const cart=clash(inCart(),iso(days[day].d),t), ok=days[day].free.includes(t)&&!cart;
     return `<label><input type="radio" name="time" value="${t}" ${ok?'':'disabled'}><span>${t} to ${end(t)}<small>${ok?'Available':cart?'In your cart':'Taken'}</small></span></label>`;
   }).join(''));
@@ -147,7 +148,7 @@ const where=()=>`${$('addr').value.trim()}, ${$('town').value.trim()}`;
 function sum(){
   $('when').hidden=!checked;
   $('sw').textContent=checked?where():'Not checked yet';
-  $('sd').textContent=checked?fmt(days[day].d,{weekday:'long',day:'numeric',month:'long'}):'Not chosen';
+  $('sd').textContent=checked&&day>=0?fmt(days[day].d,{weekday:'long',day:'numeric',month:'long'}):'Not chosen';
   $('st').textContent=checked&&time?`${time} to ${end(time)}`:'Not chosen';
   $('msg').textContent='';
 }
@@ -170,7 +171,8 @@ for(const k of ['addr','town']){
 $('check').addEventListener('click',check);
 form.addEventListener('submit',e=>{
   e.preventDefault();
-  if(!checked){ check(); if(!checked) $('msg').textContent=$('reach').textContent; else $('msg').textContent='Now choose a start time.'; }
+  if(!checked){ check(); if(day<0) $('msg').textContent='There are no free times in the next 14 days.'; else if(!checked) $('msg').textContent=$('reach').textContent; else $('msg').textContent='Now choose a start time.'; }
+  else if(day<0) $('msg').textContent='There are no free times in the next 14 days.';
   else if(!time){ $('msg').textContent='Choose a start time.'; $('times').querySelector('input:not(:disabled)')?.focus(); }
   else{
     const date=iso(days[day].d);
@@ -180,6 +182,7 @@ form.addEventListener('submit',e=>{
     $('msg').innerHTML='Added to your cart. <a href="cart.html">View cart</a>';
   }
 });
+$('days').hidden=$('times').hidden=day<0; $('none').hidden=day>=0;
 showTimes(); check();
 }
 }

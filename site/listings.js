@@ -75,6 +75,7 @@ function missing(d) {
     if (d.kind === 'made_to_order') need('price', Number.isInteger(x.lead) && x.lead > 0, `${which}enter how many days it takes to make.`);
     if (d.kind === 'ready_stock') need('price', Number.isInteger(x.stock) && x.stock >= 0, `${which}enter how many you have.`);
   });
+  need('price', typeof seller === 'undefined' || canSend(seller) || canCollect(seller), 'Say how buyers get your furniture, in your shop settings.');
   const names = d.versions.map(x => versionName(x).toLowerCase());
   need('price', d.versions.length < 2 || new Set(names).size === names.length, 'Give each version a different name.');
   return m;
@@ -92,6 +93,7 @@ const Listings = {
   get(id) { return this.list.find(l => l.id === id && l.seller === seller); },
   create(type) {
     const l = {id: `L-${Math.max(0, ...this.list.map(x => +x.id.slice(2))) + 1}`, seller, status: 'draft', data: blank(type)};
+    if (type === 'service') l.data.areas = PLACES.filter(p => Shops.of(seller).jobs.includes(p));
     this.list.unshift(l); this.save(); return l;
   },
   // A live or paused listing keeps showing the old version until the changes are saved.

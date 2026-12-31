@@ -65,7 +65,7 @@ Builds on the [system description](01-system-description.md) and uses its glossa
 | ID | Requirement | Pri | Phase |
 |---|---|---|---|
 | FR-50 | A seller can confirm or decline a product order | M | 1 |
-| FR-51 | A seller can set delivery zones with prices, and offer pickup | M | 1 |
+| FR-51 | A seller can set delivery zones with prices, choose the towns in each, and offer pickup. A seller with furniture for sale must offer at least one of the two | M | 1 |
 | FR-52 | A seller can schedule delivery, ship in parts and record proof of delivery | M | 1 |
 | FR-53 | A buyer or seller can reschedule or cancel a booking within the rules | M | 1 |
 | FR-54 | A seller can mark a service or stage done with photos; the buyer can accept it or report a problem | M | 1 |
@@ -122,6 +122,7 @@ Numeric values are proposed defaults and should be configurable.
 | BR-19 | A seller has 3 days to answer a return or dispute; without an answer a support agent decides on the evidence available |
 | BR-20 | An item that is faulty, or not as described or agreed, can be disputed up to 30 days after fulfilment, even if the money has been released |
 | BR-21 | Phone numbers, email addresses and links in messages are hidden until the buyer has paid for an order with that seller. Only the hidden form is stored |
+| BR-22 | Everyone sees the town a seller works from. Only a buyer who has paid for an order to collect sees the exact pickup place |
 
 ## 3. Quality requirements
 

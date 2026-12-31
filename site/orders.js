@@ -35,7 +35,7 @@ const Orders = {
     let n = Math.max(1000, ...this.list.map(o => +o.id.slice(3)));
     for (const g of groups) {
       g.id = `FM-${++n}`;
-      this.list.unshift({id: g.id, by, buyer, seller: g.seller, placed: Date.now(), hand: g.hand, fee: g.fee, address: g.hand === 'delivery' ? address : '',
+      this.list.unshift({id: g.id, by, buyer, seller: g.seller, placed: Date.now(), hand: g.hand, fee: g.fee, address: g.hand === 'delivery' ? address : '', at: g.hand === 'collect' ? `${Shops.of(g.seller).at}, ${homeOf(g.seller)}` : '',
         items: g.items.map(i => ({...i, pay, kind: i.kind || 'stock', status: i.type === 'service' ? 'confirmed' : 'paid', hist: {paid: Date.now(), ...(i.type === 'service' && {confirmed: Date.now()})}}))});
     }
     this.save();

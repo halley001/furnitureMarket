@@ -62,7 +62,7 @@ erDiagram
 | `app_user` | One login for buyers, sellers and staff | Email is unique whatever its capitals |
 | `user_token` | Email verification and password reset links | Only a hash is stored |
 | `address` | Saved addresses | `line1` holds the quarter and a landmark; most places have no postcode. Copied to the order or booking when used |
-| `seller` | A carpenter, workshop or shop | Rejecting or suspending needs a reason. `vat_registered` says if its prices include VAT, which needs a tax number |
+| `seller` | A carpenter, workshop or shop | Rejecting or suspending needs a reason. `vat_registered` says if its prices include VAT, which needs a tax number. `offers_pickup` needs a `pickup_place`. `job_area` is only the starting area for new services |
 | `seller_member` | Who may act for a seller | Staff permissions: orders, listings, finance |
 | `seller_verification` | Result of each identity check | Documents stay with the provider |
 | `file` | Record of each uploaded photo or file | The file itself is in object storage |
@@ -73,7 +73,7 @@ erDiagram
 | `variant` | A purchasable version, with price and stock | Made to order has a lead time instead of stock. Can have its own size and weight |
 | `service_detail` | Price or "by quote", duration, area served | Services only |
 | `listing_addon` | Services offered with a product | Same seller only; phase 2 |
-| `delivery_zone` | Where a seller delivers, and the price | |
+| `delivery_zone` | Where a seller delivers, and the price | The settings page offers three zones. A price of 0 means free delivery |
 | `crew` | A bookable person or team | |
 | `service_crew` | Which crews can do which service | Same seller only |
 | `working_hours`, `time_off` | When a crew can be booked | Free slots are calculated, not stored |

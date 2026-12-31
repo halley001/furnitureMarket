@@ -55,6 +55,7 @@ select.field{appearance:auto;font:17px var(--font);color:var(--ink)}
   <ul><li><a href="search.html?type=product">Furniture</a></li><li><a href="search.html?type=service">Carpenter services</a></li><li><a href="index.html#how">How it works</a></li><li><a href="index.html#sell">Sell</a></li></ul>
   <p>Based in Mutengene. Serving the South West Region and all of Cameroon.</p>
 </div></footer>
+<script src="shops.js"></script>
 <script src="cart.js"></script>
 <script src="account.js"></script>
 <script>
@@ -79,7 +80,7 @@ const screens={
     read:g=>{ if(s.kind!==g.get('kind')){ s.check=''; s.payout=false; } s.kind=g.get('kind')||''; }},
   shop:{h:'What buyers see',html:()=>`<label>Shop name<input class="field" name="name" maxlength="60" value="${esc(s.name)}"><span class="hint">Your own name is fine.</span></label>
     <label>Where do you work from?<select class="field" name="town"><option value="">Choose</option>${PLACES.map(p=>`<option ${s.town===p?'selected':''}>${p}</option>`).join('')}</select><span class="hint">Choose the nearest town. Buyers do not see your address.</span></label>
-    <fieldset class="choice"><legend>Where do you deliver or do jobs?</legend>${PLACES.map(p=>`<label><input type="checkbox" name="areas" value="${p}" ${s.areas.includes(p)?'checked':''}><span>${p}</span></label>`).join('')}</fieldset>
+    <fieldset class="choice"><legend>Where do you deliver or do jobs?</legend>${PLACES.map(p=>`<label><input type="checkbox" name="areas" value="${p}" ${s.areas.includes(p)?'checked':''}><span>${p}</span></label>`).join('')}</fieldset><p class="hint">You can change this later, and set your prices, in your shop settings.</p>
     <label>What do you do?<textarea class="field" name="text" rows="4" maxlength="1000">${esc(s.text)}</textarea><span class="hint">What you make or repair, and how long you have done it.</span></label>`,
     read:g=>{ s.name=g.get('name').trim(); s.town=g.get('town'); s.areas=g.getAll('areas'); s.text=g.get('text'); }},
   identity:{h:'Identity check',html:()=>s.check?'<p class="cash">Your papers are sent. You will get an email with the result.</p>':`<p>Buyers trust sellers we have checked. A specialist company does this for us.</p>
@@ -101,7 +102,7 @@ function status(){
     rejected:['We could not approve you','You can still buy here.'],suspended:['Your shop is suspended','Buyers cannot see your listings, and payouts are paused. Finish the orders you already have; support helps you with them.']}[s.status];
   const tag=(t,c)=>`<span class="tag ${c}">${t}</span>`, wait=tag('Waiting','off'), ok=tag('Done','');
   $('h').textContent=h; $('count').textContent=s.name; $('tape').style.width='100%';
-  f.innerHTML=`<p>${lead}</p>${s.reason?`<p class="claim" style="margin:0"><b>${s.status==='pending'?'What we need':'The reason'}:</b> ${esc(s.reason)}</p>`:''}
+  f.innerHTML=`<p>${lead}</p>${s.reason?`<p class="claim" style="margin:0"><b>${s.status==='pending'?'What we need':'The reason'}:</b> ${esc(s.reason)}</p>`:''}${['pending','approved'].includes(s.status)?'<p><a href="shop-settings.html" style="display:inline-flex;align-items:center;min-height:44px">Set your delivery prices and working hours</a></p>':''}
     <ul class="checks" style="margin-top:0"><li><div><b>Your details</b><p>${s.kind==='business'?'Business':'Person'}, ${esc(s.town)}</p></div>${ok}</li>
     <li><div><b>Identity check</b><p>By the checking company</p></div>${{pending:wait,passed:ok,inconclusive:tag('One more paper','act'),failed:tag('Not passed','red')}[s.check]}</li>
     <li><div><b>Payout details</b><p>With the payment provider</p></div>${ok}</li>

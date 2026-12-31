@@ -1,4 +1,4 @@
-// Sample accounts for the page designs, kept in this browser only. Needs cart.js.
+// Sample accounts for the page designs, kept in this browser only. Needs shops.js and cart.js.
 // Passwords are never stored or checked here, and no identity or bank details are asked for.
 const VERIFY_HOURS = 24, RESET_HOURS = 1, MIN_PASSWORD = 10;
 const SHOP_STATUS = {pending: 'Being checked', approved: 'Approved', rejected: 'Not approved', suspended: 'Suspended'};
@@ -10,10 +10,10 @@ const Account = {
     this.db ||= {current: '', users: [{id: 'sample', name: 'Sample Buyer', email: 'buyer@example.com', phone: '+237 600 00 00 00', verified: true, addresses: [{label: 'Home', street: 'Sample Quarter, near the market', town: 'Mutengene', notes: ''}]}]};
     this.shops();
   },
-  // A new seller's home town and area; the delivery price is an example until seller settings are designed.
+  // A new seller starts with the towns they chose, and sets delivery and collection on shop-settings.html.
   shops() {
     for (const {shop} of this.db.users) if (shop?.name) {
-      HOME[shop.name] = shop.town; DELIVERY[shop.name] = [5000, 15000, 40000]; ONLY[shop.name] = shop.areas;
+      Shops.first[shop.name] = newShop(shop.town, {towns: shop.areas, jobs: shop.areas});
     }
   },
   save() { localStorage.setItem('fm-accounts-2', JSON.stringify(this.db)); },
@@ -29,7 +29,7 @@ const Account = {
   },
   signOut() { const u = this.user; if (!u) return; u.cart = Cart.data; this.db.current = ''; Cart.clear(); this.save(); },
   // Personal details are erased. The real system keeps financial records for the legal period.
-  remove() { this.db.users = this.db.users.filter(u => u.id !== this.db.current); this.db.current = ''; Cart.clear(); this.save(); },
+  remove() { if (this.user?.shop?.name) Shops.forget(this.user.shop.name); this.db.users = this.db.users.filter(u => u.id !== this.db.current); this.db.current = ''; Cart.clear(); this.save(); },
   owns(order) { return !!order && !!this.user && (order.by || 'sample') === this.user.id; },
   shopOf(name) { return this.db.users.map(u => u.shop).find(s => s?.name === name); },
   // Only an approved seller's listings can be seen or bought (BR-01). The sample sellers are approved.

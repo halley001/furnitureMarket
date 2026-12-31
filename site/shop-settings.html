@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="lang.js"></script>
+<title>Shop settings | Furniture Market</title>
+<meta name="description" content="Set your delivery prices, towns and working hours.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="theme.css">
+<style>
+.page{max-width:860px;padding-block:24px 48px}
+.page h1 small{display:block;font:400 17px/1.5 var(--font);color:var(--grey);margin-top:4px}
+#f{display:grid;grid-template-columns:minmax(0,1fr);gap:36px;margin-top:26px}
+#f section{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+#f select{font:17px var(--font)}
+#f .btn{white-space:normal}
+#out li::first-letter{text-transform:uppercase}
+#f h2{font-size:26px}
+#f h3{font-size:19px}
+#f label{font-size:16px}
+.zone{display:grid;gap:12px;padding:18px 16px;border:1px solid var(--line);border-radius:var(--radius)}
+.unit{position:relative;display:block;max-width:220px}
+.unit .field{padding-right:64px}
+.unit i{position:absolute;right:12px;top:12px;font-style:normal;font-weight:400;color:var(--grey)}
+#f .tick{font-size:17px}
+.day{display:grid;grid-template-columns:minmax(0,1fr) 78px 14px 78px;gap:4px 6px;align-items:center;min-height:62px;border-top:1px solid var(--line)}
+.day .tick{align-items:center;gap:8px}
+.day .tick span{display:block}
+.day .tick span::first-letter{text-transform:uppercase}
+.day select{padding:0 6px}
+.day .shut{grid-column:2/-1;color:var(--grey)}
+.off li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line)}
+.off .link{flex:none}
+.add{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+#f details>div{display:grid;gap:36px;padding:8px 0 24px}
+#state{flex:1 0 100%;font-size:16px}
+#out li a{display:inline-flex;align-items:center;min-height:44px}
+@media(min-width:620px){.day{grid-template-columns:220px 96px 14px 96px}}
+@media(max-width:560px){.add{grid-template-columns:1fr 1fr}.add .btn{grid-column:1/-1}}
+</style>
+</head>
+<body data-private>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="wrap">
+  <a class="logo" href="index.html">Furniture Market</a>
+  <a class="signin" href="seller.html">Your work</a>
+  <a class="signin" href="listings.html">Listings</a>
+  <a class="signin" href="messages.html?as=seller">Messages</a>
+</div></header>
+<main id="main">
+<div class="tape" aria-hidden="true"></div>
+<div class="wrap"><div class="page">
+  <h1 class="small" tabindex="-1">Shop settings<small id="who" data-typed></small></h1>
+  <div id="out" role="status"></div>
+  <form id="f" novalidate></form>
+  <p class="note">These are sample settings, kept in this browser. <button class="link" type="button" id="reset">Put the samples back</button></p>
+</div></div>
+</main>
+<div class="bar"><div class="wrap"><div class="in"><p id="state" role="status" hidden>Your changes are not saved yet.</p><button class="btn" form="f">Save</button><button class="btn quiet" type="button" id="undo" hidden>Undo changes</button></div></div></div>
+<script src="shops.js"></script>
+<script src="cart.js"></script>
+<script src="account.js"></script>
+<script src="orders.js"></script>
+<script src="seller.js"></script>
+<script src="listings.js"></script>
+<script>
+{
+// Changes stay here until they are saved, also when the language or page changes.
+const KEEP='fm-shop-draft', f=$('f'), copy=x=>JSON.parse(JSON.stringify(x));
+const kept=JSON.parse(sessionStorage.getItem(KEEP)||'null');
+let s=kept?.seller===seller?kept.s:copy(Shops.of(seller)), every=kept?.seller===seller&&kept.every;   // every: also change the towns of existing services
+const sells=type=>Listings.mine().some(l=>l.data.type===type), jobs=()=>Listings.mine().filter(l=>l.data.type==='service');
+const today=()=>isoDay(Date.now());
+const changed=()=>every||JSON.stringify(s)!==JSON.stringify(Shops.of(seller));
+const chips=(name,list,on)=>list.map(p=>`<label><input type="checkbox" name="${name}" value="${esc(p)}" ${on.includes(p)?'checked':''}><span>${p===OTHER?'Other towns':p}</span></label>`).join('');
+const TIMES=Array.from({length:35},(_,n)=>timeOf(300+n*30));   // 05:00 to 22:00
+const time=(n,k,val)=>`<select class="field" name="t${n}${k}" aria-label="${WEEK[n]}: ${k?'closing time':'opening time'}">${TIMES.map(t=>`<option ${t===val?'selected':''}>${t}</option>`).join('')}</select>`;
+const span=x=>x.from===x.to?dayText(x.from):`From ${dayText(x.from)} to ${dayText(x.to)}`;
+
+const parts={
+  town:()=>`<section><h2>Where you work from</h2><label>Nearest town<select class="field" name="town">${s.town?'':'<option value="">Choose</option>'}${PLACES.map(p=>`<option value="${p}" ${p===s.town?'selected':''}>${p}</option>`).join('')}</select><span class="hint">Your delivery prices start from here.</span></label></section>`,
+  send:()=>`<section><div><h2>Delivery</h2><p class="hint" style="margin-top:8px">The buyer pays this once per order. Untick a town if you do not go there. Enter 0 if delivery is free.</p></div>
+    ${[0,1,2].map(z=>`<div class="zone"><h3>${zoneName(s.town,z)}</h3><label for="fee${z}">Price<span class="unit"><input class="field" id="fee${z}" name="fee${z}" type="number" inputmode="numeric" min="0" step="1" value="${s.fees[z]??''}"><i>FCFA</i></span></label><fieldset class="choice"><legend>Towns</legend>${chips('towns',zoneTowns(s.town,z),s.towns)}</fieldset></div>`).join('')}</section>`,
+  fetch:()=>`<section><h2>Collection</h2><label class="tick"><input type="checkbox" name="pickup" ${s.pickup?'checked':''}><span>Buyers can collect from me, free</span></label>
+    <label id="atbox" ${s.pickup?'':'hidden'}>Where do they collect?<input class="field" id="at" name="at" maxlength="200" value="${esc(s.at)}" placeholder="Quarter and landmark"><span class="hint">Only buyers who have paid see this place. Others see only your town.</span></label></section>`,
+  hours:()=>`<section><div><h2>Working hours</h2><p class="hint" style="margin-top:8px">Buyers can book jobs and collect furniture at these times.</p></div>
+    <div>${s.days.map((h,n)=>`<div class="day"><label class="tick"><input type="checkbox" name="open${n}" ${h?'checked':''}><span>${WEEK[n]}</span></label>${h?`${time(n,0,h[0])}<span aria-hidden="true">–</span>${time(n,1,h[1])}`:'<span class="shut">Closed</span>'}</div>`).join('')}</div>
+    ${s.days.filter(Boolean).length>1?`<div><button class="btn quiet" type="button" data-act="same">Same hours every day I work</button></div>`:''}</section>`,
+  off:()=>`<section><div><h2>Days off</h2><p class="hint" style="margin-top:8px">For a holiday, a funeral or a trip. Nobody can book you on these days.</p></div>
+    ${s.off.length?`<ul class="off">${s.off.map((x,n)=>`<li><span>${span(x)}</span><button class="link" type="button" data-act="cut" data-n="${n}" aria-label="Remove: ${span(x)}">Remove</button></li>`).join('')}</ul>`:''}
+    <div class="add"><label for="from">First day<input class="field" id="from" type="date" min="${today()}"></label><label for="to">Last day<input class="field" id="to" type="date" min="${today()}"></label><button class="btn quiet" type="button" data-act="add">Add days off</button></div></section>`,
+  jobs:()=>`<section><div><h2>Where you do jobs</h2><p class="hint" style="margin-top:8px">New services start with these towns. You can change them for each service.</p></div>
+    <fieldset class="choice"><legend>Towns</legend>${chips('jobs',PLACES,s.jobs)}</fieldset>
+    ${jobs().length?`<label class="tick"><input type="checkbox" name="every" ${every?'checked':''}><span>Also use these towns for the services I already have</span></label>`:''}</section>`
+};
+// What this seller does not use yet is folded away at the end.
+const goods=()=>sells('product')||!sells('service')||s.pickup||s.fees.some(x=>x!==null);
+const works=()=>sells('service')||!sells('product')||s.jobs.length>0;
+let folded=[!goods()&&'goods',!works()&&'works'].filter(Boolean), unfolded=[];
+function draw(focus){
+  const fold=(k,title,html)=>folded.includes(k)?`<details data-k="${k}" ${unfolded.includes(k)?'open':''}><summary>${title}</summary><div>${html}</div></details>`:'', now=k=>!folded.includes(k);
+  f.innerHTML=parts.town()+(now('goods')?parts.send()+parts.fetch():'')+parts.hours()+parts.off()+(now('works')?parts.jobs():'')+fold('goods','Do you also sell furniture?',parts.send()+parts.fetch())+fold('works','Do you also do jobs at home?',parts.jobs());
+  mark(); if(focus) f.querySelector(focus)?.focus();
+}
+f.addEventListener('toggle',e=>{ const k=e.target.dataset.k; if(k) unfolded=e.target.open?[...unfolded,k]:unfolded.filter(x=>x!==k); },true);
+function mark(){
+  const on=changed(); $('state').hidden=$('undo').hidden=!on;
+  if(on) sessionStorage.setItem(KEEP,JSON.stringify({seller,s,every})); else sessionStorage.removeItem(KEEP);
+}
+function read(){
+  const g=new FormData(f), all=k=>g.getAll(k);
+  s.town=g.get('town')||'';
+  s.fees=[0,1,2].map(z=>g.get(`fee${z}`).trim()===''?null:+g.get(`fee${z}`));
+  // Same order every time, so that ticking and unticking a town is no change.
+  s.towns=everywhere.filter(p=>all('towns').includes(p)); s.jobs=PLACES.filter(p=>all('jobs').includes(p));
+  s.pickup=g.has('pickup'); s.at=g.get('at');
+  s.days=s.days.map((h,n)=>!g.has(`open${n}`)?null:h?[g.get(`t${n}0`),g.get(`t${n}1`)]:s.days.find(Boolean)?.slice()||['08:00','17:00']);
+  every=g.has('every');
+}
+f.addEventListener('input',e=>{ if(['from','to'].includes(e.target.id)) return; read(); mark(); });
+f.addEventListener('change',e=>{
+  const n=e.target.name||'';
+  if(e.target.id==='from'&&$('to').value<$('from').value) $('to').value=$('from').value;
+  if(n==='town'||n.startsWith('open')) draw(`[name=${n}]`);
+  if(n==='pickup') $('atbox').hidden=!s.pickup;
+});
+// Adds the days typed; returns what is wrong, or nothing.
+function addOff(){
+  const from=$('from').value, to=$('to').value||from;
+  if(!from) return 'Choose the first day.';
+  if(from<today()) return 'Choose a day from today on.';
+  if(to<from) return 'The last day must be after the first day.';
+  if(!s.off.some(x=>x.from===from&&x.to===to)) s.off.push({from,to});
+  s.off.sort((a,b)=>a.from<b.from?-1:1);
+}
+f.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(!b) return;
+  if(b.dataset.act==='same'){ const h=s.days.find(Boolean); s.days=s.days.map(x=>x&&h.slice()); draw('[data-act=same]'); }
+  if(b.dataset.act==='cut'){ s.off.splice(+b.dataset.n,1); draw('#from'); }
+  if(b.dataset.act==='add'){ const w=addOff(); if(w) return problems([w]); $('out').innerHTML=''; draw('#from'); }
+});
+function wrong(){
+  const m=[], live=sells('product');
+  if(!s.town) m.push('Choose where you work from.');
+  [0,1,2].forEach(z=>{
+    const fee=s.fees[z], name=zoneName(s.town,z), on=zoneTowns(s.town,z).some(p=>s.towns.includes(p));
+    if(fee!==null&&!(Number.isInteger(fee)&&fee>=0)) m.push(`${name}: enter a price in whole francs.`);
+    else if(on&&fee===null) m.push(`${name}: enter a price, or untick the towns.`);
+  });
+  if(s.pickup&&letters(s.at)<5) m.push('Say where buyers collect: the quarter and a landmark.');
+  if(live&&!s.pickup&&!reached(s).length) m.push('Offer delivery or collection, because you have furniture listed.');
+  if(!s.days.some(Boolean)) m.push('Choose at least one working day. For a break, add days off.');
+  s.days.forEach((h,n)=>{ if(h&&h[1]<=h[0]) m.push(`${WEEK[n]}: the closing time must be after the opening time.`); });
+  if(every&&!s.jobs.length) m.push('Choose at least one town where you do jobs.');
+  return m;
+}
+function problems(list){ $('out').innerHTML=`<div class="errs" style="margin-top:16px"><ul>${list.map(t=>`<li>${t}</li>`).join('')}</ul></div>`; document.querySelector('h1').focus({preventScroll:true}); scrollTo(0,0); }
+f.addEventListener('submit',e=>{
+  e.preventDefault(); read();
+  if($('from').value){ const w=addOff(); if(w) return problems([w]); }
+  const m=wrong(); if(m.length) return problems(m);
+  s.at=s.at.trim();
+  // Booked jobs that were in the working hours and now are not.
+  const old=Shops.of(seller), booked=mine().filter(({i})=>i.type==='service'&&i.status==='confirmed'&&starts(i)>Date.now()&&isOpen(old,i.date,i.time,i.end)&&!isOpen(s,i.date,i.time,i.end)).sort((a,b)=>starts(a.i)-starts(b.i));
+  Shops.save(seller,copy(s));
+  if(Account.user.shop?.name===seller){ Account.user.shop.town=s.town; Account.save(); }
+  if(every){ for(const l of jobs()) for(const d of [l.data,l.pending]) if(d) d.areas=s.jobs.slice(); Listings.save(); every=false; }
+  draw();
+  $('out').innerHTML=`<p class="good" style="margin:16px 0 0">Saved. Buyers see the changes now. Orders you already have stay the same.</p>`+(booked.length?`<div class="cash" style="margin-top:14px"><p><b>You still have booked jobs at times when you are now closed.</b> Do them as agreed, or cancel them.</p><ul>${booked.map(({o,i,n})=>`<li><a href="seller-order.html?id=${esc(o.id)}&item=${n}">${dayText(i.date)}, ${i.time} to ${i.end}</a></li>`).join('')}</ul></div>`:'');
+  document.querySelector('h1').focus({preventScroll:true}); scrollTo(0,0);
+});
+$('undo').onclick=()=>{ s=copy(Shops.of(seller)); every=false; $('out').innerHTML=''; draw(); document.querySelector('h1').focus(); };
+$('reset').onclick=()=>{ Shops.reset(seller); sessionStorage.removeItem(KEEP); location.reload(); };
+$('who').textContent=seller;
+s.off=s.off.filter(x=>x.to>=today());
+draw();
+}
+</script>
+</body>
+</html>
