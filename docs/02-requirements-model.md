@@ -350,7 +350,17 @@ stateDiagram-v2
   completed --> [*]
   cancelled --> [*]
   refunded --> [*]
+  classDef unpaid fill:#eeeeee,stroke:#777777,color:#222222
+  classDef held fill:#fdeec4,stroke:#a87400,color:#222222
+  classDef frozen fill:#f8d9d3,stroke:#b0402c,color:#222222
+  classDef released fill:#d7ecdf,stroke:#2f7d57,color:#222222
+  class planned,awaiting_payment,cancelled,refunded unpaid
+  class paid,confirmed,in_progress,fulfilled held
+  class disputed frozen
+  class completed released
 ```
+
+Colours show the money: yellow = held, red = disputed (frozen, or recovered from the seller if already released), green = released to the seller, grey = not yet paid or returned to the buyer.
 
 - Money is **held** from `paid` until `completed`, when it is released.
 - Cancelling a paid item always triggers a refund, less any cancellation charge, which is released to the seller (BR-09).
